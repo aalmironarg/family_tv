@@ -1,0 +1,197 @@
+"""API experimental para un hogar. Sin autenticación, solo pruebas locales."""
+from contextlib import contextmanager
+from datetime import date, datetime, timedelta, time, timezone
+from math import ceil
+from pathlib import Path
+from secrets import randbits
+from typing import Literal
+from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+import psycopg
+from psycopg.rows import dict_row
+
+from familytv.motor import generar
+
+ZONA = ZoneInfo('America/Argentina/Cordoba')
+
+
+class Entrada(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+
+class Perfil(Entrada):
+    nivel: int = Field(ge=1, le=3, strict=True)
+
+
+class Pedido(Entrada):
+    tipo: Literal['serie', 'reparto', 'cambios']
+
+
+class Respuesta(Entrada):
+    opcion: Literal['A', 'B', 'C']
+
+
+class Inicio(Entrada):
+    solicitud: UUID
+
+
+class Alta(Entrada):
+    perfil: UUID
+    nivel: int
+
+
+class Ficha(Entrada):
+    tipo: str
+    nivel: int
+    consigna: str
+    opciones: dict[Literal['A', 'B', 'C'], int | str]
+
+
+class Desafio(Entrada):
+    reto: UUID
+    ficha: Ficha
+
+
+class Resultado(Entrada):
+    correcta: bool
+    pista: str | None
+    credito_s: int
+
+
+class Saldo(Entrada):
+    dia: date
+    limite_s: int
+    ganado_s: int
+    usado_s: int
+    disponible_s: int
+    en_uso: bool
+
+
+class Sesion(Entrada):
+    sesion: UUID
+    vence: datetime
+
+
+class Cierre(Entrada):
+    sesion: UUID
+    fin: datetime
+
+
+def migrar(dsn):
+    with psycopg.connect(dsn) as db:
+        db.execute(Path(__file__).with_name('001_inicial.sql').read_text('utf8'))
+
+
+def cerrar(db, sesion, ahora):
+    fin = max(sesion['inicio'], min(ahora, sesion['vence']))
+    segundos = ceil((fin - sesion['inicio']).total_seconds())
+    db.execute('UPDATE sesiones SET fin=%s WHERE id=%s', (fin, sesion['id']))
+    db.execute('UPDATE dias SET usado=usado+%s WHERE dia=%s', (segundos, sesion['dia']))
+    return fin
+
+
+def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
+    if type(premio) is not int or type(limite) is not int or not 1 <= premio <= limite <= 3600:
+        raise ValueError('Premio y límite inválidos, expresados en segundos')
+    app = FastAPI(title='Family TV · laboratorio', version='0.1.0')
+
+    @contextmanager
+    def turno(perfil):
+        with psycopg.connect(dsn, row_factory=dict_row) as db:
+            # Un hogar por instalación. Serializar cambios incluso al cruzar medianoche.
+            db.execute('SELECT pg_advisory_xact_lock(7600541)')
+            fila = db.execute('SELECT nivel FROM perfiles WHERE id=%s', (perfil,)).fetchone()
+            if not fila:
+                raise HTTPException(404, 'Perfil desconocido')
+            ahora = (reloj() if reloj else datetime.now(timezone.utc)).astimezone(ZONA)
+            dia = ahora.date()
+            db.execute('INSERT INTO dias(dia,limite) VALUES (%s,%s) ON CONFLICT DO NOTHING',
+                       (dia, limite))
+            activa = db.execute('SELECT * FROM sesiones WHERE fin IS NULL ORDER BY dia DESC LIMIT 1').fetchone()
+            if activa and activa['vence'] <= ahora:
+                cerrar(db, activa, ahora)
+                activa = None
+            yield db, ahora, fila['nivel'], activa
+
+    @app.post('/perfiles', status_code=201)
+    def alta(datos: Perfil) -> Alta:
+        perfil = uuid4()
+        with psycopg.connect(dsn) as db:
+            db.execute('INSERT INTO perfiles VALUES (%s,%s)', (perfil, datos.nivel))
+        return {'perfil': perfil, 'nivel': datos.nivel}
+
+    @app.post('/perfiles/{perfil}/retos', status_code=201)
+    def nuevo(perfil: UUID, pedido: Pedido) -> Desafio:
+        with turno(perfil) as (db, ahora, nivel, _):
+            reto = generar(pedido.tipo, nivel, randbits(64))
+            correcciones = {k: reto.corregir(k) for k in 'ABC'}
+            letra, = [k for k, v in correcciones.items() if v['correcta']]
+            pista = next(v['pista'] for v in correcciones.values() if not v['correcta'])
+            clave = uuid4()
+            db.execute('INSERT INTO retos(id,perfil,dia,letra,pista,premio) VALUES (%s,%s,%s,%s,%s,%s)',
+                       (clave, perfil, ahora.date(), letra, pista, premio))
+            return {'reto': clave, 'ficha': reto.publica()}
+
+    @app.post('/perfiles/{perfil}/retos/{reto}/responder')
+    def responder(perfil: UUID, reto: UUID, datos: Respuesta) -> Resultado:
+        with turno(perfil) as (db, ahora, _, _activa):
+            r = db.execute('SELECT * FROM retos WHERE id=%s AND perfil=%s', (reto, perfil)).fetchone()
+            if not r:
+                raise HTTPException(404, 'Reto desconocido')
+            if r['dia'] != ahora.date():
+                raise HTTPException(410, 'El reto venció')
+            if r['resuelto'] is not None:
+                if datos.opcion != r['letra']:
+                    raise HTTPException(409, 'Reto ya resuelto')
+                return {'correcta': True, 'pista': None, 'credito_s': r['credito']}
+            if datos.opcion != r['letra']:
+                return {'correcta': False, 'pista': r['pista'], 'credito_s': 0}
+            dia = db.execute('SELECT * FROM dias WHERE dia=%s', (r['dia'],)).fetchone()
+            credito = min(r['premio'], dia['limite'] - dia['ganado'])
+            db.execute('UPDATE dias SET ganado=ganado+%s WHERE dia=%s', (credito, r['dia']))
+            db.execute('UPDATE retos SET resuelto=%s,credito=%s WHERE id=%s', (ahora, credito, reto))
+            return {'correcta': True, 'pista': None, 'credito_s': credito}
+
+    @app.get('/perfiles/{perfil}/saldo')
+    def saldo(perfil: UUID) -> Saldo:
+        with turno(perfil) as (db, ahora, _, activa):
+            d = db.execute('SELECT * FROM dias WHERE dia=%s', (ahora.date(),)).fetchone()
+            uso = d['usado']
+            if activa:
+                uso += max(0, ceil((ahora - activa['inicio']).total_seconds()))
+            return {'dia': d['dia'], 'limite_s': d['limite'], 'ganado_s': d['ganado'],
+                    'usado_s': uso, 'disponible_s': d['ganado'] - uso, 'en_uso': bool(activa)}
+
+    @app.post('/perfiles/{perfil}/youtube')
+    def iniciar(perfil: UUID, datos: Inicio) -> Sesion:
+        with turno(perfil) as (db, ahora, _, activa):
+            previa = db.execute('SELECT * FROM sesiones WHERE id=%s', (datos.solicitud,)).fetchone()
+            if previa:
+                if previa['perfil'] != perfil or previa['fin'] is not None:
+                    raise HTTPException(409, 'Solicitud ya utilizada')
+                return {'sesion': previa['id'], 'vence': previa['vence'].astimezone(ZONA)}
+            if activa:
+                raise HTTPException(409, 'Ya hay una sesión en curso')
+            d = db.execute('SELECT * FROM dias WHERE dia=%s', (ahora.date(),)).fetchone()
+            resto = d['ganado'] - d['usado']
+            if not resto:
+                raise HTTPException(403, 'Saldo agotado')
+            corte = datetime.combine(ahora.date() + timedelta(days=1), time.min, ZONA)
+            vence = min(corte, ahora + timedelta(seconds=resto))
+            db.execute('INSERT INTO sesiones(id,perfil,dia,inicio,vence) VALUES (%s,%s,%s,%s,%s)',
+                       (datos.solicitud, perfil, ahora.date(), ahora, vence))
+            return {'sesion': datos.solicitud, 'vence': vence}
+
+    @app.post('/perfiles/{perfil}/youtube/{sesion}/cerrar')
+    def detener(perfil: UUID, sesion: UUID) -> Cierre:
+        with turno(perfil) as (db, ahora, _, _activa):
+            s = db.execute('SELECT * FROM sesiones WHERE id=%s AND perfil=%s', (sesion, perfil)).fetchone()
+            if not s:
+                raise HTTPException(404, 'Sesión desconocida')
+            fin = s['fin'] or cerrar(db, s, ahora)
+            return {'sesion': sesion, 'fin': fin.astimezone(ZONA)}
+
+    return app
