@@ -1,60 +1,22 @@
 """Pruebas de integración en una base efímera sin conexiones TCP."""
-import asyncio
-import os
-import subprocess
-import sys
-import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
-from importlib.util import find_spec
-from pathlib import Path
+from unittest.mock import patch
 from uuid import uuid4
 
-import httpx
 import psycopg
 
 from backend.api import ZONA, crear_app, migrar
-
-
-class Cliente:
-    """Un cliente ASGI por petición, sin puertos ni estado entre hilos."""
-    def __init__(self, app):
-        self.app = app
-
-    async def solicitar(self, metodo, url, **kwargs):
-        transporte = httpx.ASGITransport(app=self.app)
-        async with httpx.AsyncClient(transport=transporte, base_url='http://test') as cliente:
-            return await cliente.request(metodo, url, **kwargs)
-
-    def get(self, url):
-        return asyncio.run(self.solicitar('GET', url))
-
-    def post(self, url, **kwargs):
-        return asyncio.run(self.solicitar('POST', url, **kwargs))
+from backend.laboratorio import Cliente, base_temporal
+from familytv import logica, motor
 
 
 class Integracion(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if sys.platform != 'linux' or os.geteuid() == 0:
-            raise RuntimeError('Usá Linux con usuario sin privilegios')
-        tmp = tempfile.TemporaryDirectory(prefix='ftv-')
-        cls.addClassCleanup(tmp.cleanup)
-        raiz = Path(tmp.name)
-        datos = raiz / 'pg'
-        binarios = Path(find_spec('pgserver').origin).parent / 'pginstall' / 'bin'
-        subprocess.run([binarios / 'initdb', '-D', datos, '-U', 'pruebas', '--auth-local=trust',
-                        '--auth-host=reject', '--no-locale', '-E', 'UTF8'],
-                       check=True, stdout=subprocess.DEVNULL)
-        pg = [binarios / 'pg_ctl', '-D', datos, '-w', '-s']
-        subprocess.run([*pg, '-l', raiz / 'postgres.log', '-o', f"-h '' -k {raiz}", 'start'], check=True)
-        cls.addClassCleanup(subprocess.run, [*pg, 'stop', '-m', 'fast'], check=True)
-        cls.dsn = f'host={raiz} user=pruebas dbname=postgres'
-        migrar(cls.dsn)
-        migrar(cls.dsn)
-        with psycopg.connect(cls.dsn) as db:
-            assert db.execute('SHOW listen_addresses').fetchone()[0] == ''
+        cls.dsn = cls.enterClassContext(base_temporal())
+        migrar(cls.dsn)  # La migración debe poder repetirse.
 
     def setUp(self):
         with psycopg.connect(self.dsn) as db:
@@ -165,6 +127,26 @@ class Integracion(unittest.TestCase):
         with ThreadPoolExecutor(2) as pool:
             estados = list(pool.map(lambda p: self.iniciar(p).status_code, (self.a, self.b)))
         self.assertEqual(sorted(estados), [200, 409])
+
+    def test_seis_tipos_con_pistas_y_saldo(self):
+        # La misma semilla en ambos lados permite contrastar el contrato de la API.
+        for tipo in ('serie', 'cambios', 'reparto', 'orden', 'calendario', 'adivinanza'):
+            with self.subTest(tipo=tipo), patch('backend.api.randbits', return_value=31):
+                fuente = motor if tipo in ('serie', 'cambios', 'reparto') else logica
+                esperado = fuente.generar(tipo, 2, 31)
+                data = self.c.post(self.a + '/retos', json={'tipo': tipo}).json()
+                self.assertEqual(data['ficha'], esperado.publica())
+                self.assertEqual(set(data), {'ficha', 'reto'})
+                url = self.a + '/retos/' + data['reto'] + '/responder'
+                for letra in sorted('ABC', key=lambda k: esperado.corregir(k)['correcta']):
+                    veredicto = esperado.corregir(letra)
+                    respuesta = self.c.post(url, json={'opcion': letra}).json()
+                    self.assertEqual(respuesta, {**veredicto, 'credito_s': 300 if veredicto['correcta'] else 0})
+        self.assertEqual(self.saldo()['disponible_s'], 1800)
+        self.assertEqual(self.iniciar().status_code, 200)
+        self.ahora += timedelta(minutes=30)
+        self.assertEqual(self.saldo()['disponible_s'], 0)
+        self.assertEqual(self.iniciar().status_code, 403)
 
     def test_configuracion(self):
         for config in ({'premio': 0}, {'limite': 3601}, {'premio': True}, {'limite': 60}):

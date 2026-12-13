@@ -10,8 +10,8 @@ flowchart TD
     end
     subgraph servidor["Servidor local · Proxmox y Docker"]
         api["API · FastAPI"]
-        motor["Motor matemático · Python"]
-        reglas["Perfiles, tiempo y recompensas"]
+        motor["Matemática y lógica · Python"]
+        reglas["Perfiles y saldo simulado"]
         voz["Lectura oral · Whisper"]
         db[("PostgreSQL")]
         api -->|Generar y corregir| motor
@@ -24,4 +24,6 @@ flowchart TD
     classDef actual fill:#D1FAE5,stroke:#087964,color:#064E3B,stroke-width:2px
     classDef previsto fill:#EFF6FF,stroke:#3766A8,color:#17365E,stroke-dasharray:5 3
     class motor actual
-    class tv,cache,art,apps,api,reglas,voz,db,panel previsto
+    classDef piloto fill:#FEF3C7,stroke:#92400E,color:#78350F,stroke-width:2px
+    class api,reglas,db piloto
+    class tv,cache,art,apps,voz,panel previsto

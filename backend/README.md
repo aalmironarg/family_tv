@@ -9,6 +9,7 @@ Desde la raíz del repositorio, en Linux x86-64 con Python 3.11, soporte para ve
     python3 -m venv .venv
     .venv/bin/python -m pip install -r backend/requirements-test.txt
     .venv/bin/python -B -m unittest backend.test_integracion -v
+    .venv/bin/python -B -m backend.demo
     python3 -B -m unittest discover -s tests -v
     python3 -B datos_v1/pruebas.py
 
@@ -29,7 +30,7 @@ En backend.api, migrar(dsn) inicializa una base nueva con el esquema 001_inicial
 | POST /perfiles/{perfil}/youtube | {"solicitud":"b38c95e0-f8f8-47e9-bddf-f0f6dc14db4b"} | Sesión con vencimiento fijado por el servidor |
 | POST /perfiles/{perfil}/youtube/{sesion}/cerrar | Sin cuerpo | ID y fecha de cierre |
 
-El cliente debe generar un UUID distinto por apertura y reutilizarlo en reintentos de esa misma apertura. Las letras válidas son A, B y C. La ficha no contiene solución, semilla, pista ni datos de corrección. El campo credito_s es el importe original del reto. Un reenvío devuelve el mismo importe sin volver a sumarlo. Consultá siempre el saldo del servidor.
+Se admiten cambios, serie, reparto, orden, calendario y adivinanza. Las opciones son números en el motor matemático y textos en el lógico. El cliente debe generar un UUID distinto por apertura y reutilizarlo en reintentos de esa misma apertura. Las letras válidas son A, B y C. La ficha no contiene solución, semilla, pista ni datos de corrección. El campo credito_s es el importe original del reto. Un reenvío devuelve el mismo importe sin volver a sumarlo. Consultá siempre el saldo del servidor.
 
 ## Reglas de esta demostración
 

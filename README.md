@@ -2,9 +2,9 @@
 
 Family TV propone que los chicos resuelvan desafíos de matemática, lógica o lectura antes de abrir una aplicación en Android TV. La familia podrá elegir las aplicaciones visibles y definir horarios y límites de uso.
 
-**Disponible hoy** · Motor matemático en Python, demostración de consola, pruebas automatizadas y 600 ejemplos sintéticos en español argentino. Podés probarlo sin televisor, Docker ni conexión a Internet.
+**Disponible hoy** · Seis tipos de reto en dos motores de Python, tres niveles y 600 ejemplos sintéticos. Los motores se prueban sin red. La [API experimental](backend/README.md) integra FastAPI y PostgreSQL en el laboratorio local.
 
-**En diseño** · Aplicación Android TV, API, lectura por voz, control parental y modo museo. Esta versión todavía no desbloquea aplicaciones ni limita el uso de YouTube.
+**En diseño** · Aplicación Android TV, lectura por voz, PIN parental y modo museo. La demo contabiliza sesiones simuladas y todavía no controla aplicaciones reales.
 
 [Arquitectura](docs/ARQUITECTURA.md) · [Tablero de tareas](docs/TAREAS.md) · [Datos educativos](datos_v1/LEEME.md) · [Estado](ESTADO.md)
 
@@ -18,11 +18,19 @@ python3 -B -m unittest discover -s tests -v
 python3 -B datos_v1/pruebas.py
 ```
 
-La demostración imprime [tres desafíos](ejemplos/retos_publicos.json). La batería de pruebas verifica 900 combinaciones de tipo, nivel y semilla, además de regresiones y entradas inválidas. La última orden valida las particiones de datos y simula la reanudación de una evaluación.
+La demo matemática imprime [tres ejemplos](ejemplos/retos_publicos.json). También podés ver [ejemplos de lógica](ejemplos/logica_publica.json) y [criterios educativos](docs/LOGICA.md). Las pruebas recorren 900 combinaciones por motor, además de las regresiones. Las 300 combinaciones de adivinanzas se basan en 15 textos distintos.
+
+## Jugar con el saldo simulado
+
+En Linux x86-64, prepará el entorno según la [guía del backend](backend/README.md) y ejecutá desde la raíz lo siguiente.
+
+    .venv/bin/python -B -m backend.demo
+
+Elegí nivel y reto. Una respuesta incorrecta ofrece una pista. Cada acierto suma cinco minutos. La opción 7 consume cinco minutos simulados y 0 permite salir. La base temporal se descarta al terminar.
 
 ## Arquitectura
 
-El recuadro verde identifica el motor disponible. Los recuadros azules con borde discontinuo corresponden a componentes previstos. Las flechas representan las integraciones propuestas.
+Verde indica motores disponibles, ámbar indica prototipos probados en laboratorio y azul con línea discontinua indica trabajo pendiente.
 
 ```mermaid
 flowchart TD
@@ -37,8 +45,8 @@ flowchart TD
     end
     subgraph servidor["Servidor local · Proxmox y Docker"]
         api["API · FastAPI"]
-        motor["Motor matemático · Python"]
-        reglas["Perfiles, tiempo y recompensas"]
+        motor["Matemática y lógica · Python"]
+        reglas["Perfiles y saldo simulado"]
         voz["Lectura oral · Whisper"]
         db[("PostgreSQL")]
         api -->|Generar y corregir| motor
@@ -51,7 +59,9 @@ flowchart TD
     classDef actual fill:#D1FAE5,stroke:#087964,color:#064E3B,stroke-width:2px
     classDef previsto fill:#EFF6FF,stroke:#3766A8,color:#17365E,stroke-dasharray:5 3
     class motor actual
-    class tv,cache,art,apps,api,reglas,voz,db,panel previsto
+    classDef piloto fill:#FEF3C7,stroke:#92400E,color:#78350F,stroke-width:2px
+    class api,reglas,db piloto
+    class tv,cache,art,apps,voz,panel previsto
 ```
 
 El [diseño detallado](docs/ARQUITECTURA.md) explica cómo se separan las respuestas privadas, la evaluación opcional con Ollama y el futuro registro de minutos.

@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 import psycopg
 from psycopg.rows import dict_row
 
-from familytv.motor import generar
+from familytv import logica, motor
 
 ZONA = ZoneInfo('America/Argentina/Cordoba')
 
@@ -27,7 +27,7 @@ class Perfil(Entrada):
 
 
 class Pedido(Entrada):
-    tipo: Literal['serie', 'reparto', 'cambios']
+    tipo: Literal['serie', 'reparto', 'cambios', 'orden', 'calendario', 'adivinanza']
 
 
 class Respuesta(Entrada):
@@ -126,7 +126,8 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
     @app.post('/perfiles/{perfil}/retos', status_code=201)
     def nuevo(perfil: UUID, pedido: Pedido) -> Desafio:
         with turno(perfil) as (db, ahora, nivel, _):
-            reto = generar(pedido.tipo, nivel, randbits(64))
+            fuente = motor if pedido.tipo in ('serie', 'reparto', 'cambios') else logica
+            reto = fuente.generar(pedido.tipo, nivel, randbits(64))
             correcciones = {k: reto.corregir(k) for k in 'ABC'}
             letra, = [k for k, v in correcciones.items() if v['correcta']]
             pista = next(v['pista'] for v in correcciones.values() if not v['correcta'])

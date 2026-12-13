@@ -4,7 +4,7 @@
 
 ## Diseño del sistema
 
-El motor de Python ya funciona de forma independiente. El resto de los componentes del diagrama y sus conexiones forman parte del diseño propuesto. El servidor puede ejecutarse en una máquina virtual con Docker sobre Proxmox.
+Los motores matemático y lógico ya funcionan sin conexión. La API y el registro de tiempo están integrados y probados con una base temporal en laboratorio. El cliente de televisión, el panel de administración y el reconocimiento de voz siguen en diseño.
 
 ```mermaid
 flowchart TD
@@ -19,8 +19,8 @@ flowchart TD
     end
     subgraph servidor["Servidor local · Proxmox y Docker"]
         api["API · FastAPI"]
-        motor["Motor matemático · Python"]
-        reglas["Perfiles, tiempo y recompensas"]
+        motor["Matemática y lógica · Python"]
+        reglas["Perfiles y saldo simulado"]
         voz["Lectura oral · Whisper"]
         db[("PostgreSQL")]
         api -->|Generar y corregir| motor
@@ -33,7 +33,9 @@ flowchart TD
     classDef actual fill:#D1FAE5,stroke:#087964,color:#064E3B,stroke-width:2px
     classDef previsto fill:#EFF6FF,stroke:#3766A8,color:#17365E,stroke-dasharray:5 3
     class motor actual
-    class tv,cache,art,apps,api,reglas,voz,db,panel previsto
+    classDef piloto fill:#FEF3C7,stroke:#92400E,color:#78350F,stroke-width:2px
+    class api,reglas,db piloto
+    class tv,cache,art,apps,voz,panel previsto
 ```
 
 | Componente | Estado | Responsabilidad |
@@ -41,7 +43,8 @@ flowchart TD
 | [Motor matemático](../familytv/motor.py) | Implementado | Generar y corregir cambios de cantidad, series y repartos. |
 | [Datos y evaluador](../datos_v1/LEEME.md) | Implementado | Validar los ejemplos sintéticos y comparar modelos de forma opcional. |
 | Android TV | Pendiente | Elegir perfil, mostrar desafíos, abrir apps y mostrar arte en reposo. |
-| FastAPI y PostgreSQL | Pendiente | Conservar la solución privada, registrar sesiones y calcular minutos disponibles. |
+| [Motor lógico](../familytv/logica.py) | Implementado | Generar y corregir orden, calendario y adivinanzas. |
+| [FastAPI y PostgreSQL](../backend/README.md) | Prototipo local | Corregir retos, registrar sesiones simuladas y calcular minutos. |
 | Panel parental | Pendiente | Configurar PIN, aplicaciones, horarios y límites. |
 | Voz local | Por validar | Comprobar el acceso al micrófono y comparar la lectura con el texto sin conservar audio. |
 
@@ -70,7 +73,7 @@ sequenceDiagram
     end
 ```
 
-- La ficha pública contiene tipo, nivel, consigna y opciones. El identificador de sesión se agregará por separado. La solución y la semilla se mantienen en el servidor.
+- La ficha pública contiene tipo, nivel, consigna y opciones. El identificador opaco de reto viaja por separado. La solución y la semilla se mantienen en el servidor.
 - Una respuesta repetida no debe volver a sumar minutos. Una sesión concurrente tampoco debe ampliar el máximo diario. Las reglas tienen que sobrevivir a reinicios y al cambio de día.
 - La caché permitirá practicar sin conexión. Queda por definir cómo reconciliar el saldo al recuperar la red antes de autorizar nuevos consumos.
 

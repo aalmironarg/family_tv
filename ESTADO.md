@@ -19,9 +19,13 @@ Se agregaron familytv/logica.py, tests/test_logica.py, ejemplos/logica_publica.j
 - Orden: de 3 a 5 participantes según el nivel. Las pistas son «antes que», «después que», «justo antes que», primer o último lugar y «no llegó en último lugar». Una búsqueda por fuerza bruta garantiza una única respuesta. Se rechazan empates, contradicciones y pistas que revelan la respuesta.
 - Calendario: hoy, ayer, anteayer, mañana y pasado mañana, con cambio de semana. Se cubre el caso «Si ayer fue lunes, ¿qué día es pasado mañana?», cuya respuesta es jueves.
 - Adivinanzas: 15 textos originales (5 por nivel) con dos pistas cada uno, ayuda para reintentar sin nombrar la solución y cuatro distractores.
-- Validación local del 13/12/2026: `python3 -B -m unittest discover -s tests -v` corrió 12 pruebas y todas pasaron. Incluye las 900 combinaciones del hito 2 (3 tipos × 3 niveles × 100 semillas) y las 3 pruebas del motor matemático. `python3 -B datos_v1/pruebas.py` terminó en OK con 600 registros. No ejecuté `python3 -B -m familytv.demo` porque no tenía permiso; no la modifiqué.
+- Validación local del 13/12/2026: `python3 -B -m unittest discover -s tests -v` corrió 12 pruebas y todas pasaron. Incluye las 900 combinaciones del hito 2 (3 tipos × 3 niveles × 100 semillas) y las 3 pruebas del motor matemático. `python3 -B datos_v1/pruebas.py` terminó en OK con 600 registros. La integración posterior verificó la salida de la demostración matemática.
 - Pendiente de revisión humana: la naturalidad y lo inequívoco de las adivinanzas y sus distractores, las fórmulas «después que» y «no llegó en último lugar», la dificultad real por nivel y la lectura a distancia. Los detalles están en docs/LOGICA.md.
 
-Próximo paso sugerido: revisión pedagógica del banco de adivinanzas y acuerdo del contrato con la API (C04) antes de integrar. No se avanzó con otros hitos.
+## Integración de laboratorio
 
-El motor funciona sin red. La evaluación completa de los modelos, la revisión pedagógica, la app para TV, la API, la persistencia, la lectura oral, la galería de arte y el control parental siguen pendientes. No hay un proceso de entrenamiento ni un agente desatendido en esta entrega.
+El prototipo conecta los seis tipos de reto con la [API](backend/README.md) y una base PostgreSQL temporal. Las 12 pruebas educativas y las 8 de integración pasaron. La demo matemática coincide con sus ejemplos. Los controles de 600 registros pasaron. La demo interactiva permite responder y simular el consumo de YouTube sin abrir puertos.
+
+Los valores provisionales son cinco minutos por acierto, hasta una hora compartida por día y corte a medianoche local. El valor devuelto en un reenvío es el crédito histórico del reto, nunca una segunda acreditación.
+
+Próximos pasos: revisión pedagógica, autorización del adulto, validación de políticas familiares y cliente para TV. No hay bloqueo efectivo de YouTube, acceso al micrófono, modo museo ni despliegue permanente. Sigue pendiente la ejecución directa de Codex CLI dentro de Docker sin relajar las protecciones.

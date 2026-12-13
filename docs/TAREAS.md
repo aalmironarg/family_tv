@@ -4,9 +4,15 @@
 
 **Objetivo de la primera demostración** · Elegir un perfil, resolver un reto, recibir minutos dentro de la política familiar y abrir una aplicación permitida. La prueba de control efectivo en el dispositivo es una entrega independiente.
 
+## Avance en la rama de integración
+
+- C02, CL02, CL03 y CL04 cuentan con una primera entrega. El detalle de las pruebas está en [Estado](../ESTADO.md). CL10 tiene pistas para los seis tipos de reto. Las adivinanzas y la progresión requieren revisión humana.
+- C03 a C08 y C18 tienen un prototipo local con PostgreSQL y sesiones simuladas. Siguen pendientes la autenticación, la validación de políticas familiares, el seguimiento real de la reproducción y las pruebas en el dispositivo.
+- C01 sigue pendiente por las restricciones de creación de espacios de nombres dentro de Docker. No se modificaron las protecciones.
+
 ## Codex · Plataforma e integración
 
-| ID | Pendiente | Entrega verificable |
+| ID | Tarea | Entrega verificable |
 | --- | --- | --- |
 | C01 | Aislamiento del entorno | Ejecutar pruebas desde el agente sin desactivar protecciones. |
 | C02 | Espacios de desarrollo | Separar ramas, directorios y responsables. |
@@ -29,7 +35,7 @@
 
 ## Claude · Educación y diseño
 
-| ID | Pendiente | Entrega verificable |
+| ID | Tarea | Entrega verificable |
 | --- | --- | --- |
 | CL01 | Acertijos matemáticos | Comprobar una única respuesta y distractores distintos. |
 | CL02 | Lógica | Resolver relaciones de orden sin ambigüedad. |
