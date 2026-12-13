@@ -12,8 +12,16 @@ Construir una biblioteca Python 3.11+ de dominio con biblioteca estándar, sin r
 3. Verificar los ejemplos problemáticos de la comparación: 12 − 5 + 3 = 10, 24 ÷ 4 − 2 = 4, 30 ÷ 5 + 2 = 8. Agregar invariantes en al menos 100 semillas por tipo y pruebas para evitar que se filtren soluciones. Comprobar resultados de forma independiente de la función generadora.
 4. Producir una muestra de tres retos públicos y documentación para ejecutar los tests. Actualizar este estado y detenerse con un resumen y los resultados, incluso si algún bloqueo impide completar parte del trabajo.
 
-## Hito 2 pendiente · Lógica y acertijos
+## Hito 2 completado en la rama claude/education · Lógica y acertijos
 
-Implementar orden de llegada, calendario y adivinanzas con una respuesta inequívoca, pistas y pruebas reproducibles. Ver [criterios del motor de lógica](CLAUDE.md) y [tablero de tareas](docs/TAREAS.md).
+Se agregaron familytv/logica.py, tests/test_logica.py, ejemplos/logica_publica.json y docs/LOGICA.md. No se modificaron el motor matemático, la demo ni los datos previos. La API es la misma que la del motor: generar(tipo, nivel, semilla) con los tipos orden, calendario y adivinanza; publica() devuelve tipo, nivel, consigna y tres opciones de texto, y corregir(letra) devuelve correcta y pista. Ver [documentación](docs/LOGICA.md).
+
+- Orden: de 3 a 5 participantes según el nivel. Las pistas son «antes que», «después que», «justo antes que», primer o último lugar y «no llegó en último lugar». Una búsqueda por fuerza bruta garantiza una única respuesta. Se rechazan empates, contradicciones y pistas que revelan la respuesta.
+- Calendario: hoy, ayer, anteayer, mañana y pasado mañana, con cambio de semana. Se cubre el caso «Si ayer fue lunes, ¿qué día es pasado mañana?», cuya respuesta es jueves.
+- Adivinanzas: 15 textos originales (5 por nivel) con dos pistas cada uno, ayuda para reintentar sin nombrar la solución y cuatro distractores.
+- Validación local del 13/12/2026: `python3 -B -m unittest discover -s tests -v` corrió 12 pruebas y todas pasaron. Incluye las 900 combinaciones del hito 2 (3 tipos × 3 niveles × 100 semillas) y las 3 pruebas del motor matemático. `python3 -B datos_v1/pruebas.py` terminó en OK con 600 registros. No ejecuté `python3 -B -m familytv.demo` porque no tenía permiso; no la modifiqué.
+- Pendiente de revisión humana: la naturalidad y lo inequívoco de las adivinanzas y sus distractores, las fórmulas «después que» y «no llegó en último lugar», la dificultad real por nivel y la lectura a distancia. Los detalles están en docs/LOGICA.md.
+
+Próximo paso sugerido: revisión pedagógica del banco de adivinanzas y acuerdo del contrato con la API (C04) antes de integrar. No se avanzó con otros hitos.
 
 El motor funciona sin red. La evaluación completa de los modelos, la revisión pedagógica, la app para TV, la API, la persistencia, la lectura oral, la galería de arte y el control parental siguen pendientes. No hay un proceso de entrenamiento ni un agente desatendido en esta entrega.

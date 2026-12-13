@@ -1,0 +1,32 @@
+[
+  {
+    "tipo": "orden",
+    "nivel": 2,
+    "consigna": "Corren una carrera Beto, Cami, Fede y Vale. Beto llegó en primer lugar. Fede llegó después que Vale. Vale llegó después que Cami. ¿Quién llegó en segundo lugar?",
+    "opciones": {
+      "A": "Cami",
+      "B": "Vale",
+      "C": "Beto"
+    }
+  },
+  {
+    "tipo": "calendario",
+    "nivel": 3,
+    "consigna": "Si pasado mañana es lunes, ¿qué día es mañana?",
+    "opciones": {
+      "A": "domingo",
+      "B": "viernes",
+      "C": "sábado"
+    }
+  },
+  {
+    "tipo": "adivinanza",
+    "nivel": 1,
+    "consigna": "Adivinanza. Me abren cuando llueve. Te cubro la cabeza y después me cierran mojado. ¿Qué soy?",
+    "opciones": {
+      "A": "zapatilla",
+      "B": "paraguas",
+      "C": "cuchara"
+    }
+  }
+]
