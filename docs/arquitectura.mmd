@@ -1,0 +1,27 @@
+flowchart TD
+    subgraph cliente["Android TV · previsto"]
+        tv["Family TV · Kotlin"]
+        cache["Retos sin conexión"]
+        art["Modo museo"]
+        apps["Apps de entretenimiento"]
+        tv --> cache
+        tv --> art
+        tv -->|Acceso sujeto a validación| apps
+    end
+    subgraph servidor["Servidor local · Proxmox y Docker"]
+        api["API · FastAPI"]
+        motor["Motor matemático · Python"]
+        reglas["Perfiles, tiempo y recompensas"]
+        voz["Lectura oral · Whisper"]
+        db[("PostgreSQL")]
+        api -->|Generar y corregir| motor
+        api -->|Autorizar sesión| reglas
+        api -->|Transcribir en memoria| voz
+        reglas --> db
+    end
+    panel["Panel parental"] -->|Políticas| api
+    tv <-->|Ficha y respuesta| api
+    classDef actual fill:#D1FAE5,stroke:#087964,color:#064E3B,stroke-width:2px
+    classDef previsto fill:#EFF6FF,stroke:#3766A8,color:#17365E,stroke-dasharray:5 3
+    class motor actual
+    class tv,cache,art,apps,api,reglas,voz,db,panel previsto

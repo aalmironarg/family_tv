@@ -1,0 +1,19 @@
+# Estado y cola de trabajo
+
+## Hito 1 completado · Motor matemático comprobable
+
+Se integraron familytv/motor.py, familytv/demo.py, tests/test_motor.py, README.md y ejemplos/retos_publicos.json. La validación local pasó con tres grupos de pruebas, incluidos 900 casos generados (3 tipos × 3 niveles × 100 semillas), tres regresiones específicas y entradas inválidas. Los controles de los 600 registros sintéticos también pasaron. La demostración solo publica tipo, nivel, consigna y opciones. No administra saldos ni se desplegó en el televisor.
+
+### Criterios originales verificados
+Construir una biblioteca Python 3.11+ de dominio con biblioteca estándar, sin red, en familytv/. Incluir pruebas en tests/, ejemplo de consola y README. No hace falta interfaz, base de datos ni permisos de administrador.
+
+1. Generar cambios de cantidad, series de incremento constante y repartos exactos con un cambio por persona. Parametrizar nivel, tipo y semilla. Evitar negativos, divisiones inexactas, ambigüedades y distractores repetidos. Cuidar singular y plural. Incluir tres opciones en posiciones variables y una única correcta.
+2. Separar ficha pública para TV y solución privada. Devolver veredicto y pista de reintento sin solución ante un error. Rechazar valores inválidos y opciones ajenas. No otorgar saldo aún.
+3. Verificar los ejemplos problemáticos de la comparación: 12 − 5 + 3 = 10, 24 ÷ 4 − 2 = 4, 30 ÷ 5 + 2 = 8. Agregar invariantes en al menos 100 semillas por tipo y pruebas para evitar que se filtren soluciones. Comprobar resultados de forma independiente de la función generadora.
+4. Producir una muestra de tres retos públicos y documentación para ejecutar los tests. Actualizar este estado y detenerse con un resumen y los resultados, incluso si algún bloqueo impide completar parte del trabajo.
+
+## Hito 2 pendiente · Lógica y acertijos
+
+Implementar orden de llegada, calendario y adivinanzas con una respuesta inequívoca, pistas y pruebas reproducibles. Ver [criterios del motor de lógica](CLAUDE.md) y [tablero de tareas](docs/TAREAS.md).
+
+El motor funciona sin red. La evaluación completa de los modelos, la revisión pedagógica, la app para TV, la API, la persistencia, la lectura oral, la galería de arte y el control parental siguen pendientes. No hay un proceso de entrenamiento ni un agente desatendido en esta entrega.

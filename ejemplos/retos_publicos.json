@@ -1,0 +1,32 @@
+[
+  {
+    "tipo": "cambios",
+    "nivel": 1,
+    "consigna": "En una caja hay 10 fichas. Sacás 7 fichas y después agregás 7 fichas. ¿Cuántas fichas quedan en la caja?",
+    "opciones": {
+      "A": 13,
+      "B": 10,
+      "C": 9
+    }
+  },
+  {
+    "tipo": "serie",
+    "nivel": 2,
+    "consigna": "La serie aumenta siempre lo mismo. 17, 18, 19, 20, … ¿Qué número sigue?",
+    "opciones": {
+      "A": 21,
+      "B": 20,
+      "C": 23
+    }
+  },
+  {
+    "tipo": "reparto",
+    "nivel": 3,
+    "consigna": "Se reparten 48 fichas en partes iguales entre 8 personas. Después cada persona entrega 2 fichas. ¿Cuántas fichas tiene ahora cada persona?",
+    "opciones": {
+      "A": 4,
+      "B": 5,
+      "C": 6
+    }
+  }
+]

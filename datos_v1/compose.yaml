@@ -1,0 +1,20 @@
+services:
+  evaluador:
+    image: python:3.11-slim
+    restart: "no"
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    working_dir: /app
+    command: ["python", "-B", "-u", "evaluar.py", "--modelo", "${MODELO:-qwen2.5:3b}", "--limite", "${LIMITE:-60}", "--particion", "${PARTICION:-validation}"]
+    volumes:
+      - ./datos:/app/datos:ro
+      - ./evaluar.py:/app/evaluar.py:ro
+      - ./resultados:/app/resultados
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    networks: [ia]
+networks:
+  ia:
+    external: true
+    name: ${OLLAMA_NETWORK:-familytv_ia}
