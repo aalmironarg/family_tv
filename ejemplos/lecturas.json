@@ -1,0 +1,56 @@
+[
+  {
+    "nivel": 1,
+    "titulo": "La liebre y la tortuga",
+    "texto": "La liebre se reía de la tortuga lenta. Corrieron una carrera. La liebre se adelantó y se durmió bajo un árbol. La tortuga siguió sin parar, paso a paso, y llegó primero a la meta.",
+    "pregunta": "¿Quién llegó primero a la meta?",
+    "opciones": ["La liebre", "La tortuga", "Las dos juntas"],
+    "correcta": 1,
+    "pista": "Pensá en quién no se detuvo nunca."
+  },
+  {
+    "nivel": 1,
+    "titulo": "El cuervo y la jarra",
+    "texto": "Un cuervo tenía sed. Encontró una jarra con poca agua en el fondo y no llegaba con el pico. Tuvo una idea: tiró piedritas, una por una. El agua subió y pudo tomar.",
+    "pregunta": "¿Qué puso el cuervo en la jarra?",
+    "opciones": ["Piedritas", "Hojas", "Más agua"],
+    "correcta": 0,
+    "pista": "Volvé a leer qué hizo una por una."
+  },
+  {
+    "nivel": 2,
+    "titulo": "El viento y el sol",
+    "texto": "El viento y el sol querían ver quién le sacaba el abrigo a un viajero. El viento sopló fuerte y el viajero se abrigó más. El sol brilló tibio y el viajero, con calor, se lo sacó solo.",
+    "pregunta": "¿Quién logró que el viajero se sacara el abrigo?",
+    "opciones": ["El viento", "La lluvia", "El sol"],
+    "correcta": 2,
+    "pista": "Fijate quién fue amable y no usó la fuerza."
+  },
+  {
+    "nivel": 2,
+    "titulo": "La cigarra y la hormiga",
+    "texto": "Todo el verano la cigarra cantó, y la hormiga juntó granos para el invierno. Cuando llegó el frío, la cigarra no tenía comida. La hormiga la invitó a compartir y acordaron ayudarse el próximo verano.",
+    "pregunta": "¿Qué hizo la hormiga durante el verano?",
+    "opciones": ["Juntó granos", "Cantó todo el día", "Durmió la siesta"],
+    "correcta": 0,
+    "pista": "Pensá en qué necesitaría cuando llegara el frío."
+  },
+  {
+    "nivel": 3,
+    "titulo": "La zorra y la cigüeña",
+    "texto": "La zorra invitó a la cigüeña y le sirvió sopa en un plato chato. La cigüeña, con su pico largo, no pudo tomar. Después la cigüeña la invitó y sirvió en un jarro alto. Las dos aprendieron a pensar en el otro.",
+    "pregunta": "¿Por qué la cigüeña no pudo tomar la sopa?",
+    "opciones": ["No tenía hambre", "Estaba muy caliente", "El plato era chato"],
+    "correcta": 2,
+    "pista": "Mirá cómo es su pico y dónde estaba la sopa."
+  },
+  {
+    "nivel": 3,
+    "titulo": "Ratón de campo y de ciudad",
+    "texto": "Un ratón de ciudad visitó a su primo del campo y lo llevó a conocer su casa. Había quesos ricos, pero también ruido y apuro todo el día. El ratón de campo volvió feliz a su vida tranquila.",
+    "pregunta": "¿Por qué el ratón de campo prefirió su casa?",
+    "opciones": ["Tenía más quesos", "Era más tranquila", "Quedaba en la ciudad"],
+    "correcta": 1,
+    "pista": "Pensá en qué le molestó de la ciudad."
+  }
+]
