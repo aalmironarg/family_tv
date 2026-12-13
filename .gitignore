@@ -1,0 +1,36 @@
+# Credenciales y ajustes locales
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+auth.json
+.codex/
+.claude/
+.claude.json
+local.properties
+
+# Entornos y compilaciones
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.gradle/
+build/
+*.apk
+*.aab
+
+# Datos de ejecución y grabaciones
+resultados/
+*.log
+*.sqlite*
+*.db
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.opus
+*.flac
+*.webm
