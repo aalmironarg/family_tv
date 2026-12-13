@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ar.familytv.piloto" android:versionCode="1" android:versionName="0.3.0">
+  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34"/>
+  <uses-feature android:name="android.software.leanback" android:required="true"/>
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+  <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+  <queries>
+    <package android:name="com.netflix.ninja"/>
+    <package android:name="com.disney.disneyplus"/>
+    <package android:name="com.spotify.tv.android"/>
+    <package android:name="com.google.android.youtube.tv"/>
+    <package android:name="com.google.android.youtube.tvmusic"/>
+  </queries>
+  <application android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:label="Family TV" android:icon="@drawable/icon" android:banner="@drawable/banner" android:allowBackup="false" android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false">
+    <activity android:name=".Home" android:label="Family TV" android:banner="@drawable/banner" android:icon="@drawable/icon" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTop">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

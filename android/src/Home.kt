@@ -1,0 +1,307 @@
+package ar.familytv.piloto
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.*
+import android.media.*
+import android.os.Bundle
+import android.view.*
+import android.util.Base64
+import org.json.JSONArray
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.text.SimpleDateFormat
+import java.util.*
+import kotlin.math.*
+import ar.familytv.piloto.Pagina.*
+
+class Home : Activity() {
+    val paquetes=listOf("com.netflix.ninja","com.disney.disneyplus","com.spotify.tv.android","com.google.android.youtube.tv","com.google.android.youtube.tvmusic")
+    val nombres=listOf("Netflix","Disney+","Spotify","YouTube","YouTube Music")
+    val tipos=listOf("cambios","serie","reparto","orden","calendario","adivinanza","lectura")
+    val nombresReto=listOf("Sumas y restas","Series","Repartos","Orden","Calendario","Adivinanzas","Lectura")
+    val prefs by lazy { getSharedPreferences("familia", MODE_PRIVATE) }
+    val disponibles=BooleanArray(5)
+    val foco=Foco()
+    var pagina=INICIO
+    var nivel=1
+    var app=-1
+    var tipo=0
+    var id=0
+    var previo=2
+    var aviso=""
+    var clave=""
+    var inicial=""
+    var ocupado=false
+    var generacion=0
+    @Volatile var escucha=0
+    var grabando=false
+    var permisoEnCurso=false
+    var manosLibres=false
+    lateinit var fichas:JSONArray
+    lateinit var claves:JSONArray
+    lateinit var vista:View
+    private val ocio=Runnable { if(pagina==INICIO){ manosLibres=true; ir(GALERIA) } }
+    private val reloj=object:Runnable {
+        override fun run(){
+            if(pagina==GALERIA) foco.pos=(foco.pos+1)%3
+            if(pagina==INICIO||pagina==GALERIA) vista.invalidate()
+            vista.postDelayed(this,45000)
+        }
+    }
+    private fun leer(s:String)=assets.open(s+".json").bufferedReader().use { JSONArray(it.readText()) }
+    override fun onCreate(b:Bundle?){
+        super.onCreate(b)
+        nivel=prefs.getInt("nivel",1)
+        fichas=leer("practica");claves=leer("correccion")
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        vista=object:View(this){
+            override fun onDraw(c:Canvas){
+                c.drawColor(0xff0c172c.toInt());val s=min(width/960f,height/540f)
+                c.save();c.translate((width-960*s)/2,(height-540*s)/2);c.scale(s,s)
+                Lienzo(c).dibujar();c.restore()
+            }
+        };setContentView(vista)
+    }
+    override fun onResume(){
+        super.onResume()
+        for(i in 0..4) disponibles[i]=intento(i)!=null
+        vista.removeCallbacks(reloj);vista.postDelayed(reloj,45000);reiniciarEspera();vista.invalidate()
+    }
+    override fun onPause(){
+        escucha++;grabando=false;vista.removeCallbacks(ocio);vista.removeCallbacks(reloj)
+        if(pagina==CLAVE||pagina==ADULTO||(pagina==MICRO && !permisoEnCurso)){generacion++;ocupado=false;inicial="";clave="";pagina=INICIO;foco.pos=8;aviso=""}
+        super.onPause()
+    }
+    fun intento(i:Int):Intent?=packageManager.getLeanbackLaunchIntentForPackage(paquetes[i])?:packageManager.getLaunchIntentForPackage(paquetes[i])
+    private fun reiniciarEspera(){vista.removeCallbacks(ocio);if(pagina==INICIO)vista.postDelayed(ocio,180000)}
+    fun ir(destino:Pagina,pos:Int=0,mensaje:String=""){
+        pagina=destino;foco.pos=pos;aviso=mensaje;reiniciarEspera();vista.invalidate()
+    }
+    fun inicio(mensaje:String=""){escucha++;grabando=false;inicial="";clave="";manosLibres=false;app=-1;ir(INICIO,previo,mensaje)}
+    fun nuevo(t:Int){
+        tipo=t
+        val candidatos=(0 until fichas.length()).filter { val f=fichas.getJSONObject(it); f.getInt("nivel")==nivel && f.getString("tipo")==tipos[t] }
+        id=candidatos.filter { it!=id }.ifEmpty { candidatos }.random()
+        ir(if(t==6) LECTURA else PREGUNTA)
+    }
+    fun abrir(){
+        val elegida=app
+        if(elegida==3){inicio("YouTube sigue en modo de prueba. No se inició la reproducción.");return}
+        val intent=intento(elegida)
+        inicio()
+        if(intent==null){aviso="Aplicación no disponible";return}
+        try { startActivity(intent) } catch(e:RuntimeException){ aviso="No se pudo abrir la aplicación";vista.invalidate() }
+    }
+    fun aceptar(){
+        val i=foco.pos
+        when(pagina){
+            INICIO->{previo=i;app=-1
+                when(i){
+                    in 0..4 -> if(!disponibles[i]) inicio("Esta aplicación no está disponible") else { app=i;ir(RETOS) }
+                    5 -> ir(RETOS)
+                    6 -> nuevo(6)
+                    7 -> { manosLibres=false;ir(GALERIA) }
+                    8 -> ir(CLAVE,4)
+                }
+            }
+            RETOS -> nuevo(i)
+            LECTURA -> ir(PREGUNTA)
+            PREGUNTA -> {
+                val r=claves.getJSONArray(id)
+                if(i==r.getInt(0)) ir(RESPUESTA) else {aviso=r.getString(1);vista.invalidate()}
+            }
+            RESPUESTA -> if(app>=0) abrir() else nuevo(tipo)
+            GALERIA -> inicio()
+            CLAVE -> tecla(i)
+            ADULTO -> if(i==3) ir(MICRO) else {nivel=i+1;prefs.edit().putInt("nivel",nivel).apply();inicio("Nivel $nivel seleccionado")}
+            MICRO -> if(!grabando) probar()
+        }
+    }
+    @Deprecated("Compatibilidad con el control remoto")
+    override fun onBackPressed(){
+        when(pagina){
+            INICIO -> finish()
+            MICRO -> {escucha++;grabando=false;ir(ADULTO,3)}
+            PREGUNTA -> if(tipo==6)ir(LECTURA) else ir(RETOS,tipo)
+            else -> {generacion++;ocupado=false;inicio()}
+        }
+    }
+    override fun onKeyDown(k:Int,e:KeyEvent):Boolean {
+        val x=when(k){21->-1;22->1;else->0};val y=when(k){19->-1;20->1;else->0}
+        val ok=k==KeyEvent.KEYCODE_DPAD_CENTER||k==KeyEvent.KEYCODE_ENTER||k==KeyEvent.KEYCODE_NUMPAD_ENTER
+        if(x==0 && y==0 && !ok && !(pagina==CLAVE && k in 7..16)) return super.onKeyDown(k,e)
+        if(ocupado)return true
+        reiniciarEspera()
+        if(manosLibres && pagina==GALERIA){inicio();return true}
+        if(x!=0||y!=0){foco.mover(pagina,x,y);if(pagina==INICIO)aviso="";vista.invalidate()}
+        else if(e.repeatCount==0){ if(ok) aceptar() else tecla(if(k==7)10 else k-8) }
+        return true
+    }
+    private fun tecla(i:Int){
+        val ahora=System.currentTimeMillis()
+        if(ahora<prefs.getLong("hasta",0)){aviso="Esperá un minuto para volver a intentar";vista.invalidate();return}
+        aviso=""
+        if(i==9) clave=clave.dropLast(1)
+        else if(i==11){
+            if(clave.length!=6){aviso="Ingresá seis cifras"}
+            else if(!prefs.contains("sal") && inicial.isEmpty()){inicial=clave;clave="";aviso="Repetí el PIN para confirmar"}
+            else if(inicial.isNotEmpty() && inicial!=clave){clave="";inicial="";aviso="Los PIN no coinciden. Volvé a empezar"}
+            else validar()
+        } else if(clave.length<6){clave+=if(i==10)"0" else (i+1).toString();if(clave.length==6)foco.pos=11}
+        vista.invalidate()
+    }
+    private fun validar(){
+        val g=++generacion;val entrada=clave;clave="";inicial="";ocupado=true;aviso="Verificando…"
+        val guardada=prefs.getString("sal",null)
+        val anterior=prefs.getString("hash",null)
+        Thread {
+            try {
+                val sal=if(guardada==null)ByteArray(16).also {SecureRandom().nextBytes(it)} else Base64.decode(guardada,Base64.NO_WRAP)
+                val hash=Clave.derivar(entrada,sal)
+                val valido=guardada==null || (anterior!=null && MessageDigest.isEqual(hash,Base64.decode(anterior,Base64.NO_WRAP)))
+                runOnUiThread {
+                    if(g==generacion){
+                        ocupado=false
+                        if(valido){
+                            prefs.edit().putString("sal",Base64.encodeToString(sal,Base64.NO_WRAP)).putString("hash",Base64.encodeToString(hash,Base64.NO_WRAP)).remove("errores").remove("hasta").apply()
+                            ir(ADULTO,nivel-1)
+                        } else {
+                            val veces=prefs.getInt("errores",0)+1
+                            prefs.edit().putInt("errores",veces%5).putLong("hasta",if(veces>=5)System.currentTimeMillis()+60000L else 0L).apply()
+                            ir(CLAVE,4,if(veces>=5)"Esperá un minuto" else "PIN incorrecto")
+                        }
+                    }
+                }
+            }catch(e:Exception){runOnUiThread { if(g==generacion){ocupado=false;inicio("No se pudo verificar el PIN")} }}
+        }.start()
+    }
+    private fun probar(){
+        if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+            permisoEnCurso=true
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),27);return
+        }
+        val turno=++escucha;grabando=true;aviso="Escuchando durante 3 segundos…";vista.invalidate()
+        Thread {
+            var rec:AudioRecord?=null
+            val mensaje=try {
+                val ch=AudioFormat.CHANNEL_IN_MONO;val fmt=AudioFormat.ENCODING_PCM_16BIT
+                val tam=AudioRecord.getMinBufferSize(16000,ch,fmt);require(tam>0)
+                val r=AudioRecord(MediaRecorder.AudioSource.MIC,16000,ch,fmt,max(8192,tam));rec=r
+                r.startRecording();val buffer=ShortArray(1024);var pico=0;val fin=android.os.SystemClock.elapsedRealtime()+3000L
+                while(turno==escucha && android.os.SystemClock.elapsedRealtime()<fin){
+                    val n=r.read(buffer,0,buffer.size,AudioRecord.READ_NON_BLOCKING);require(n>=0)
+                    for(j in 0 until n)pico=max(pico,abs(buffer[j].toInt()))
+                    Thread.sleep(25)
+                };buffer.fill(0)
+                if(pico>240) "Hay señal de audio. Todavía no se verifica la lectura." else "Sin señal suficiente. Probá con otro micrófono."
+            } catch(e:Exception){"No hay una entrada de audio disponible."} finally {rec?.release()}
+            runOnUiThread { if(turno==escucha){grabando=false;aviso=mensaje;vista.invalidate()} }
+        }.start()
+    }
+    override fun onRequestPermissionsResult(code:Int,permissions:Array<out String>,results:IntArray){
+        super.onRequestPermissionsResult(code,permissions,results)
+        if(code==27) permisoEnCurso=false
+        if(code==27 && pagina==MICRO){aviso=if(results.firstOrNull()==0)"Permiso concedido. Pulsá OK para probar." else "No se concedió permiso. Podés seguir sin micrófono.";vista.invalidate()}
+    }
+    private fun Lienzo.dibujar(){
+        val sel=foco.pos
+        if(pagina==GALERIA){
+            paisaje(sel);txt(listOf("Lago al atardecer","Luna de invierno","Bruma en el valle")[sel],47f,464f,29f,blanco,true)
+            txt("Serie Horizontes   /   Family TV   ·   2026",48f,495f,16f,suave)
+            txt("${sel+1} de 3     ‹  ›     OK para salir",681f,486f,16f,suave);return
+        }
+        if(pagina==INICIO)paisaje(0,true)
+        forma(oro,48f,47f,63f,34f,78f,47f,78f,62f,48f,62f)
+        forma(tinta,60f,45f,60f,57f,70f,51f)
+        txt("Family TV",89f,58f,22f,blanco,true)
+        if(pagina==INICIO){
+            txt(SimpleDateFormat("HH:mm",Locale.ROOT).format(Date()),669f,56f,19f,blanco,true)
+            boton(sel==8,752f,30f,160f,39f,"Nivel $nivel   ·   Adultos",16f)
+            txt("¿Qué elegimos hoy?",46f,142f,37f,blanco,true)
+            txt("Resolvé un reto para abrir una aplicación",48f,174f,18f,suave)
+            val fondos=listOf("16171D","092B58","1ED760","F6F7FA","22232F")
+            for(i in 0..4){
+                val x=floatArrayOf(48f,216f,384f,590f,758f)[i];val w=if(i==2)192f else 154f
+                val h=if(i==2)119f else 96f;val y=274f-h/2;val cx=x+w/2
+                if(sel==i) rect(x-5,y-5,w+10,h+10,oro,19f)
+                rect(x,y,w,h,rgb(fondos[i]))
+                when(i){
+                    0 -> txt("NETFLIX",cx,282f,23f,rgb("F42A39"),true,true)
+                    1 -> {txt("Disney+",cx,285f,25f,blanco,true,true);p.style=Paint.Style.STROKE;p.strokeWidth=2f;p.color=rgb("65D9FF");c.drawArc(cx-42,244f,cx+41,303f,207f,116f,false,p);p.style=Paint.Style.FILL}
+                    2 -> {
+                        circulo(cx-55,274f,19f,tinta);p.style=Paint.Style.STROKE;p.strokeCap=Paint.Cap.ROUND;p.color=rgb("1ED760")
+                        for(j in 0..2){p.strokeWidth=3.1f-j*.4f;val y0=265f+j*5;c.drawArc(cx-72+j,y0,cx-38-j,y0+20f,224f,96f,false,p)}
+                        p.style=Paint.Style.FILL;txt("Spotify",cx+22,283f,26f,tinta,true,true)
+                    }
+                    3 -> {rect(cx-62,263f,31f,22f,rgb("FA1023"),6f);forma(blanco,cx-50,268f,cx-50,280f,cx-40,274f);txt("YouTube",cx+17,281f,20f,tinta,true,true)}
+                    4 -> {circulo(cx-44,274f,17f,rgb("F81430"));circulo(cx-44,274f,12f,blanco);circulo(cx-44,274f,11f,rgb("F81430"));forma(blanco,cx-47,268f,cx-47,280f,cx-38,274f);txt("Music",cx+13,282f,23f,blanco,true,true)}
+                }
+                if(!disponibles[i]){rect(x,y,w,h,0x7f07122b);txt("No disponible",cx,y+h+19,14f,suave,false,true)}
+                else if(i==3)txt("Simulación",cx,y+h+19,14f,suave,false,true)
+            }
+            txt("PARA EXPLORAR",48f,387f,15f,suave,true)
+            listOf("Retos","Lecturas","Galería").forEachIndexed { j,s ->
+                val x=48f+j*292f;val f=j+5==sel;val ink=if(f)tinta else blanco
+                rect(x,402f,280f,65f,if(f) oro else caja);val ac=if(f)tinta else listOf(oro,rgb("78E0CB"),rgb("CEB1FF"))[j]
+                if(j==0)txt("+ ×",x+20f,442f,20f,ac,true)
+                if(j==1){rect(x+19,424f,12f,20f,ac,2f);rect(x+33,424f,12f,20f,ac,2f)}
+                if(j==2){circulo(x+39,427f,4f,ac);forma(ac,x+17,445f,x+28,427f,x+36,438f,x+40,434f,x+48,445f)}
+                txt(s,x+61f,442f,22f,ink,true);txt("›",x+250f,442f,26f,ink)
+            }
+            txt(aviso.ifEmpty {"Flechas para moverte    ·    OK para elegir    ·    Atrás para salir"},48f,506f,16f,if(aviso.isEmpty())suave else oro)
+            return
+        }
+        txt("Nivel $nivel    ·    Práctica local",683f,55f,17f,suave)
+        val f=fichas.getJSONObject(id)
+        when(pagina){
+            RETOS->{
+                txt(if(app<0)"Elegí un desafío" else "Un reto para "+nombres[app],48f,135f,34f,blanco,true)
+                txt(if(app==3)"Solo práctica. YouTube no se abrirá desde esta demo." else "Elegí una categoría. Si te equivocás, te damos una pista.",48f,172f,18f,suave)
+                for(i in 0..5) boton(sel==i,48f+i%3*292,210f+i/3*115,280f,97f,nombresReto[i],22f)
+            }
+            LECTURA->{
+                txt("FÁBULAS DE ESOPO     /     VERSIÓN LIBRE",48f,111f,16f,oro,true)
+                txt(f.getString("titulo"),48f,160f,33f,blanco,true)
+                texto(f.getString("texto"),48f,190f,824f,186f,26f)
+                boton(true,48f,395f,350f,59f,"Responder una pregunta")
+            }
+            PREGUNTA->{
+                txt(nombresReto[tipo].uppercase(Locale.ROOT),48f,111f,17f,oro,true)
+                texto(f.getString("pregunta"),48f,127f,853f,137f,25f)
+                val opciones=f.getJSONArray("opciones")
+                for(i in 0..2){val x=48f+i*292;val a=i==sel;rect(x,286f,280f,84f,if(a)oro else caja);txt("ABC"[i].toString(),x+18,334f,18f,if(a)tinta else suave,true);txt(opciones.getString(i),x+155,335f,22f,if(a)tinta else blanco,true,true,222f)}
+                texto(aviso.ifEmpty {"Seleccioná una respuesta y presioná OK."},48f,397f,840f,70f,19f,if(aviso.isEmpty())suave else oro)
+            }
+            RESPUESTA->{
+                txt("¡Muy bien!",48f,211f,46f,rgb("7DE3B9"),true)
+                txt(if(app==3)"Reto superado. El límite de YouTube aún está en prueba." else "Encontraste la respuesta correcta.",48f,260f,23f)
+                boton(true,48f,321f,340f,63f,when(app){-1->if(tipo==6)"Leer otra fábula" else "Probar otro reto";3->"Volver al inicio";else->"Abrir "+nombres[app]})
+            }
+            CLAVE->{
+                txt(if(prefs.contains("sal"))"Ingreso adulto" else if(inicial.isEmpty())"Creá tu PIN de adulto" else "Confirmá el PIN",48f,180f,31f,blanco,true)
+                txt("Protege el nivel y la prueba de audio.",48f,218f,19f,suave)
+                txt("●  ".repeat(clave.length)+"○  ".repeat(6-clave.length),48f,287f,27f,oro)
+                texto(aviso.ifEmpty {"Ingresá seis cifras y elegí OK."},48f,341f,415f,100f,19f,suave)
+                val keys=listOf("1","2","3","4","5","6","7","8","9","Borrar","0","OK")
+                for(i in 0..11)boton(sel==i,514f+i%3*134,113f+i/3*86,118f,72f,keys[i],21f)
+            }
+            ADULTO->{
+                txt("Configuración de adultos",48f,152f,32f,blanco,true)
+                txt("Elegí la dificultad de los retos y las lecturas",48f,204f,20f,suave)
+                for(i in 0..2)boton(sel==i,48f+i*292,239f,280f,71f,"Nivel "+(i+1))
+                boton(sel==3,48f,345f,864f,70f,"Probar entrada de audio")
+            }
+            MICRO->{
+                txt("Prueba de micrófono",48f,162f,34f,blanco,true)
+                texto("Al presionar OK, la app comprobará el volumen durante tres segundos. No guarda ni envía audio. Hablá cuando veas el aviso.",48f,192f,818f,117f,22f)
+                boton(true,48f,330f,320f,60f,if(grabando)"Escuchando…" else "Probar micrófono")
+                texto(aviso,48f,407f,860f,63f,18f,oro)
+            }
+            else -> Unit
+        }
+        txt("‹   Atrás",48f,505f,17f,suave,true)
+    }
+}

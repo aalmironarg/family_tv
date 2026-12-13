@@ -1,0 +1,37 @@
+package ar.familytv.piloto
+
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+
+object Clave {
+    fun derivar(pin: String, sal: ByteArray): ByteArray {
+        require(pin.matches(Regex("[0-9]{6}")))
+        val spec = PBEKeySpec(pin.toCharArray(), sal, 600000, 256)
+        return try { SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded }
+        finally { spec.clearPassword() }
+    }
+}
+
+enum class Pagina { INICIO, RETOS, PREGUNTA, LECTURA, RESPUESTA, GALERIA, CLAVE, ADULTO, MICRO }
+
+class Foco {
+    var pos = 2
+    fun mover(p: Pagina, x: Int, y: Int) {
+        pos = when(p) {
+            Pagina.INICIO -> when {
+                pos == 8 -> if(y>0) 4 else 8
+                pos < 5 && y < 0 -> 8
+                pos < 5 && y > 0 -> if(pos<2) 5 else if(pos==2) 6 else 7
+                pos >= 5 && y < 0 -> (pos-5)*2
+                pos < 5 -> (pos+x).coerceIn(0,4)
+                else -> (pos+x).coerceIn(5,7)
+            }
+            Pagina.RETOS -> (pos/3+y).coerceIn(0,1)*3+(pos%3+x).coerceIn(0,2)
+            Pagina.CLAVE -> (pos/3+y).coerceIn(0,3)*3+(pos%3+x).coerceIn(0,2)
+            Pagina.PREGUNTA -> (pos+x+y).coerceIn(0,2)
+            Pagina.GALERIA -> (pos+x+y+3)%3
+            Pagina.ADULTO -> (pos+x+y).coerceIn(0,3)
+            else -> pos
+        }
+    }
+}

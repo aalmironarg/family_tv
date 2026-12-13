@@ -4,7 +4,7 @@ Family TV propone que los chicos resuelvan desafíos de matemática, lógica o l
 
 **Disponible hoy** · Seis tipos de reto en dos motores de Python, tres niveles y 600 ejemplos sintéticos. Los motores se prueban sin red. La [API experimental](backend/README.md) integra FastAPI y PostgreSQL en el laboratorio local.
 
-**En diseño** · Aplicación Android TV, lectura por voz, PIN parental y modo museo. La demo contabiliza sesiones simuladas y todavía no controla aplicaciones reales.
+**Piloto Android TV 0.3.0** · [Guía de compilación y uso](android/README.md). La aplicación independiente incluye retos sin conexión, seis fábulas, PIN de ajustes, galería y prueba de señal del micrófono. Se compiló para API 34. Faltan pruebas en el equipo físico. YouTube y el saldo del servidor no están conectados al piloto.
 
 [Arquitectura](docs/ARQUITECTURA.md) · [Tablero de tareas](docs/TAREAS.md) · [Datos educativos](datos_v1/LEEME.md) · [Estado](ESTADO.md)
 

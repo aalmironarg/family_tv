@@ -28,4 +28,8 @@ El prototipo conecta los seis tipos de reto con la [API](backend/README.md) y un
 
 Los valores provisionales son cinco minutos por acierto, hasta una hora compartida por día y corte a medianoche local. El valor devuelto en un reenvío es el crédito histórico del reto, nunca una segunda acreditación.
 
-Próximos pasos: revisión pedagógica, autorización del adulto, validación de políticas familiares y cliente para TV. No hay bloqueo efectivo de YouTube, acceso al micrófono, modo museo ni despliegue permanente. Sigue pendiente la ejecución directa de Codex CLI dentro de Docker sin relajar las protecciones.
+La integración de laboratorio no aplica un bloqueo efectivo de YouTube ni despliega servicios permanentes. Sigue pendiente la ejecución directa de Codex CLI dentro de Docker sin relajar las protecciones.
+
+## Hito 3 · APK de práctica 0.3.0
+
+La rama codex/android-tv incorpora el [piloto independiente](android/README.md), con 195 desafíos y seis lecturas. Se verificaron compilación, firma V3, contenido y navegación lógica de 37 posiciones. Las 12 pruebas de los motores y los 600 registros pasaron. No se instaló ni se abrió la APK en un dispositivo. El PIN cubre únicamente los ajustes del piloto. La galería es interna. El audio mide nivel, sin transcripción. Quedan pendientes probar la TV, evaluar la legibilidad a distancia, autenticar y conectar el backend y verificar el control parental real.
