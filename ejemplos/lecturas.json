@@ -4,7 +4,11 @@
     "titulo": "La liebre y la tortuga",
     "texto": "La liebre se reía de la tortuga lenta. Corrieron una carrera. La liebre se adelantó y se durmió bajo un árbol. La tortuga siguió sin parar, paso a paso, y llegó primero a la meta.",
     "pregunta": "¿Quién llegó primero a la meta?",
-    "opciones": ["La liebre", "La tortuga", "Las dos juntas"],
+    "opciones": [
+      "La liebre",
+      "La tortuga",
+      "Las dos juntas"
+    ],
     "correcta": 1,
     "pista": "Pensá en quién no se detuvo nunca."
   },
@@ -13,7 +17,11 @@
     "titulo": "El cuervo y la jarra",
     "texto": "Un cuervo tenía sed. Encontró una jarra con poca agua en el fondo y no llegaba con el pico. Tuvo una idea: tiró piedritas, una por una. El agua subió y pudo tomar.",
     "pregunta": "¿Qué puso el cuervo en la jarra?",
-    "opciones": ["Piedritas", "Hojas", "Más agua"],
+    "opciones": [
+      "Piedritas",
+      "Hojas",
+      "Más agua"
+    ],
     "correcta": 0,
     "pista": "Volvé a leer qué hizo una por una."
   },
@@ -22,7 +30,11 @@
     "titulo": "El viento y el sol",
     "texto": "El viento y el sol querían ver quién le sacaba el abrigo a un viajero. El viento sopló fuerte y el viajero se abrigó más. El sol brilló tibio y el viajero, con calor, se lo sacó solo.",
     "pregunta": "¿Quién logró que el viajero se sacara el abrigo?",
-    "opciones": ["El viento", "La lluvia", "El sol"],
+    "opciones": [
+      "El viento",
+      "La lluvia",
+      "El sol"
+    ],
     "correcta": 2,
     "pista": "Fijate quién fue amable y no usó la fuerza."
   },
@@ -31,7 +43,11 @@
     "titulo": "La cigarra y la hormiga",
     "texto": "Todo el verano la cigarra cantó, y la hormiga juntó granos para el invierno. Cuando llegó el frío, la cigarra no tenía comida. La hormiga la invitó a compartir y acordaron ayudarse el próximo verano.",
     "pregunta": "¿Qué hizo la hormiga durante el verano?",
-    "opciones": ["Juntó granos", "Cantó todo el día", "Durmió la siesta"],
+    "opciones": [
+      "Juntó granos",
+      "Cantó todo el día",
+      "Durmió la siesta"
+    ],
     "correcta": 0,
     "pista": "Pensá en qué necesitaría cuando llegara el frío."
   },
@@ -40,7 +56,11 @@
     "titulo": "La zorra y la cigüeña",
     "texto": "La zorra invitó a la cigüeña y le sirvió sopa en un plato chato. La cigüeña, con su pico largo, no pudo tomar. Después la cigüeña la invitó y sirvió en un jarro alto. Las dos aprendieron a pensar en el otro.",
     "pregunta": "¿Por qué la cigüeña no pudo tomar la sopa?",
-    "opciones": ["No tenía hambre", "Estaba muy caliente", "El plato era chato"],
+    "opciones": [
+      "No tenía hambre",
+      "Estaba muy caliente",
+      "El plato era chato"
+    ],
     "correcta": 2,
     "pista": "Mirá cómo es su pico y dónde estaba la sopa."
   },
@@ -49,8 +69,168 @@
     "titulo": "Ratón de campo y de ciudad",
     "texto": "Un ratón de ciudad visitó a su primo del campo y lo llevó a conocer su casa. Había quesos ricos, pero también ruido y apuro todo el día. El ratón de campo volvió feliz a su vida tranquila.",
     "pregunta": "¿Por qué el ratón de campo prefirió su casa?",
-    "opciones": ["Tenía más quesos", "Era más tranquila", "Quedaba en la ciudad"],
+    "opciones": [
+      "Tenía más quesos",
+      "Era más tranquila",
+      "Quedaba en la ciudad"
+    ],
     "correcta": 1,
     "pista": "Pensá en qué le molestó de la ciudad."
+  },
+  {
+    "nivel": 1,
+    "titulo": "La tortuga y el paraguas",
+    "texto": "Empezó a llover en la laguna. La tortuga Lula abrió una hoja grande de zapallo y la usó de paraguas para cruzar hasta su casa.",
+    "pregunta": "¿Qué usó Lula como paraguas?",
+    "opciones": [
+      "Una hoja grande",
+      "Una rama seca",
+      "Una piedra plana"
+    ],
+    "correcta": 0,
+    "pista": "Volvé a leer qué abrió Lula cuando empezó la lluvia."
+  },
+  {
+    "nivel": 1,
+    "titulo": "El hornero madrugador",
+    "texto": "El hornero Tito se levantó antes que el sol. Juntó barro del arroyo y, cuando llegó el mediodía, ya había terminado la puerta de su nido.",
+    "pregunta": "¿Qué juntó Tito del arroyo?",
+    "opciones": [
+      "Semillas",
+      "Hojas secas",
+      "Barro"
+    ],
+    "correcta": 2,
+    "pista": "Buscá la parte del cuento donde Tito está en el arroyo."
+  },
+  {
+    "nivel": 1,
+    "titulo": "Las frutillas de Mora",
+    "texto": "La ratita Mora encontró tres frutillas rojas. Le dio una a su hermano, una a su abuela y la última se la guardó para la merienda.",
+    "pregunta": "¿Cuántas frutillas encontró Mora?",
+    "opciones": [
+      "Dos",
+      "Tres",
+      "Cuatro"
+    ],
+    "correcta": 1,
+    "pista": "Contá las frutillas que repartió, sin olvidar la suya."
+  },
+  {
+    "nivel": 1,
+    "titulo": "El perro del faro",
+    "texto": "Bruno, un perro de orejas largas, vivía junto a un faro. Cada noche ladraba dos veces para avisar a los barcos que las rocas estaban cerca.",
+    "pregunta": "¿Dónde vivía Bruno?",
+    "opciones": [
+      "Junto a un faro",
+      "En una granja",
+      "En un barco"
+    ],
+    "correcta": 0,
+    "pista": "Fijate en la primera oración del cuento."
+  },
+  {
+    "nivel": 2,
+    "titulo": "La hormiga previsora",
+    "texto": "Toda la primavera, la hormiga Fina guardó granos en su cueva. Cuando llegó el invierno helado, no tuvo que salir a buscar comida y se quedó calentita.",
+    "pregunta": "¿Por qué Fina no tuvo que salir en invierno?",
+    "opciones": [
+      "Estaba enferma",
+      "Tenía comida",
+      "Se mudó"
+    ],
+    "correcta": 1,
+    "pista": "Pensá en lo que hizo Fina durante la primavera."
+  },
+  {
+    "nivel": 2,
+    "titulo": "El gato y el ovillo",
+    "texto": "El gato Pancho jugó con un ovillo de lana toda la tarde. Corrió tanto alrededor de la mesa que la lana quedó enredada en las patas de las sillas.",
+    "pregunta": "¿Por qué se enredó la lana en las sillas?",
+    "opciones": [
+      "Llovió mucho",
+      "Sopló el viento",
+      "Pancho corrió"
+    ],
+    "correcta": 2,
+    "pista": "Buscá quién se movía alrededor de la mesa."
+  },
+  {
+    "nivel": 2,
+    "titulo": "El pato que llegó tarde",
+    "texto": "El pato Cuco se quedó mirando las nubes en vez de nadar. Cuando llegó al estanque, sus amigos ya habían terminado la carrera y guardado las medallas.",
+    "pregunta": "¿Por qué Cuco llegó tarde a la carrera?",
+    "opciones": [
+      "Miró las nubes",
+      "Se perdió",
+      "Durmió mucho"
+    ],
+    "correcta": 0,
+    "pista": "Releé qué hacía Cuco en lugar de nadar."
+  },
+  {
+    "nivel": 2,
+    "titulo": "El conejo y la zanahoria",
+    "texto": "El conejo Lalo plantó una semilla y la regó todos los días. Un mes después, sacó de la tierra una zanahoria tan grande que tuvo que llamar a su vecino para cargarla.",
+    "pregunta": "¿Por qué Lalo llamó a su vecino?",
+    "opciones": [
+      "Para jugar",
+      "Para regar",
+      "Para cargarla"
+    ],
+    "correcta": 2,
+    "pista": "Pensá en cómo era la zanahoria que sacó Lalo."
+  },
+  {
+    "nivel": 3,
+    "titulo": "El abrigo del oso",
+    "texto": "El oso Tobías miró por la ventana, guardó su sombrero de paja y sacó la bufanda más gruesa del ropero. Afuera, las hojas caían de los árboles.",
+    "pregunta": "¿Qué estación estaba empezando?",
+    "opciones": [
+      "Verano",
+      "Otoño",
+      "Primavera"
+    ],
+    "correcta": 1,
+    "pista": "Pensá en qué momento del año se caen las hojas."
+  },
+  {
+    "nivel": 3,
+    "titulo": "La jirafa y la cometa",
+    "texto": "La cometa de Nico, el monito, quedó trabada en la copa del árbol más alto. Todos miraron a Clara, la jirafa, que sonrió y estiró el cuello sin decir nada.",
+    "pregunta": "¿Qué es probable que haga Clara?",
+    "opciones": [
+      "Bajar la cometa",
+      "Irse a dormir",
+      "Cortar el árbol"
+    ],
+    "correcta": 0,
+    "pista": "Pensá para qué le puede servir a Clara su cuello largo."
+  },
+  {
+    "nivel": 3,
+    "titulo": "El sapo del patio",
+    "texto": "El sapo Rulo salió de su cueva, vio el cielo gris y escuchó un trueno lejano. Sonrió, se puso cómodo y se quedó quieto esperando en medio del patio.",
+    "pregunta": "¿Por qué estaba contento Rulo?",
+    "opciones": [
+      "Era su cumple",
+      "Encontró comida",
+      "Iba a llover"
+    ],
+    "correcta": 2,
+    "pista": "Fijate cómo estaba el cielo y qué se escuchó."
+  },
+  {
+    "nivel": 3,
+    "titulo": "La ardilla y las nueces",
+    "texto": "La ardilla Uma dejó su canasta llena de nueces al pie del árbol. Al volver, la canasta estaba vacía y había cáscaras rotas y plumas de loro por el piso.",
+    "pregunta": "Según las pistas, ¿quién probablemente comió las nueces?",
+    "opciones": [
+      "Una vaca",
+      "Un loro",
+      "Un pez"
+    ],
+    "correcta": 1,
+    "pista": "Mirá bien qué quedó tirado en el piso."
   }
 ]

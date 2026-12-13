@@ -1,0 +1,14 @@
+**
+!backend/
+!backend/*.py
+!backend/*.sql
+!backend/requirements-test.txt
+!familytv/
+!familytv/*.py
+!ejemplos/
+!ejemplos/lecturas.json
+**/.venv
+**/__pycache__
+**/*.key
+**/*.pem
+**/.env*

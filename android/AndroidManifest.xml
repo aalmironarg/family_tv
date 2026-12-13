@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ar.familytv.piloto" android:versionCode="4" android:versionName="0.6.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ar.familytv.piloto" android:versionCode="5" android:versionName="0.7.0">
   <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.leanback" android:required="true"/>
   <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
@@ -13,6 +13,10 @@
     <package android:name="com.google.android.youtube.tvmusic"/>
   </queries>
   <application android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:label="Family TV" android:icon="@drawable/icon" android:banner="@drawable/banner" android:allowBackup="false" android:networkSecurityConfig="@xml/red" android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false">
+    <service android:name=".Tiempo" android:label="Family TV · Tiempo de YouTube" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+        <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+        <meta-data android:name="android.accessibilityservice" android:resource="@xml/tiempo"/>
+    </service>
     <activity android:name=".Home" android:label="Family TV" android:banner="@drawable/banner" android:icon="@drawable/icon" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTask">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>

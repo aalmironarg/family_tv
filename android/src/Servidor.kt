@@ -7,10 +7,10 @@ import java.util.UUID
 import org.json.JSONObject
 import org.json.JSONArray
 
-// Solo para el laboratorio con puente local. Nunca sigue redirecciones.
-class Servidor(val perfil:UUID, val nivel:Int) {
+// El certificado está restringido por la configuración de red de Android.
+class Servidor(val perfil:UUID, val nivel:Int, private val tv:Identidad) {
     private fun pedir(metodo:String, ruta:String, datos:JSONObject?=null):JSONObject {
-        val url=URL("http://127.0.0.1:18761/perfiles/$perfil$ruta")
+        val url=URL("https://${tv.host}:18762/perfiles/$perfil$ruta")
         val c=url.openConnection(Proxy.NO_PROXY) as HttpURLConnection
         try {
             c.connectTimeout=1800
@@ -18,6 +18,7 @@ class Servidor(val perfil:UUID, val nivel:Int) {
             c.instanceFollowRedirects=false
             c.useCaches=false
             c.requestMethod=metodo
+            c.setRequestProperty("Authorization","Bearer ${tv.token}")
             if(datos!=null) {
                 c.doOutput=true
                 c.setRequestProperty("Content-Type","application/json")
@@ -48,4 +49,10 @@ class Servidor(val perfil:UUID, val nivel:Int) {
         val r=pedir("POST","/retos/$id/responder",JSONObject().put("opcion","ABC"[opcion].toString()))
         return if(r.getBoolean("correcta")) null to saldo() else r.getString("pista") to 0
     }
+    fun iniciar(solicitud:UUID):Long {
+        val r=pedir("POST","/youtube",JSONObject().put("solicitud",solicitud.toString()))
+        check(r.getString("sesion")==solicitud.toString())
+        return r.getLong("restante_ms").also {require(it in 1L..3600000L)}
+    }
+    fun cerrar(id:UUID){ pedir("POST","/youtube/$id/cerrar") }
 }

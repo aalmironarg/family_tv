@@ -1,0 +1,16 @@
+services:
+  familytv:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${TV_HOST:?}:18762:18762"
+    volumes:
+      - ./resultados/red:/opt/familytv/resultados/red:ro
+      - datos:/opt/familytv/resultados/pg-piloto
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+volumes:
+  datos:

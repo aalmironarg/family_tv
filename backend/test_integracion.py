@@ -119,6 +119,7 @@ class Integracion(unittest.TestCase):
         self.assertEqual(self.iniciar(clave=clave).json(), r)
         self.ahora += timedelta(seconds=45)
         self.reiniciar()
+        self.assertEqual(self.iniciar(clave=clave).json()['restante_ms'], 255000)
         self.assertEqual(self.saldo()['disponible_s'], 255)
         self.assertEqual(self.saldo(self.b)['disponible_s'], 0)
         self.assertEqual(self.iniciar(self.b).status_code, 409)

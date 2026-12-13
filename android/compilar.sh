@@ -5,8 +5,13 @@ cd "$(dirname "$0")/.."
 export JAVA_HOME="$PWD/build/jdk"
 export PATH="$JAVA_HOME/bin:$PATH"
 PYTHONPATH=. python3 -B android/banco.py
+bash backend/certificado.sh
+echo "$TV_HOST" >build/assets/host.txt
+mkdir -p build/redres/raw
+cp resultados/red/servidor.crt build/redres/raw/familytv.crt
+build/aapt2 compile --dir build/redres -o build/redres.zip
 build/aapt2 compile --dir android/res -o build/res.zip
-build/aapt2 link -I build/android.jar --manifest android/AndroidManifest.xml -o build/entrada.apk -A build/assets build/res.zip
+build/aapt2 link -I build/android.jar --manifest android/AndroidManifest.xml -o build/entrada.apk -A build/assets build/res.zip build/redres.zip
 build/kotlinc/bin/kotlinc android/src/*.kt -jvm-target 1.8 -classpath build/android.jar -d build/app.jar
 java -Xmx1200m -cp build/r8.jar com.android.tools.r8.D8 --min-api 28 --lib build/android.jar --output build/dex.zip build/app.jar build/kotlinc/lib/kotlin-stdlib.jar
 python3 - <<'PY'

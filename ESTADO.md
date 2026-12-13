@@ -52,3 +52,7 @@ Projectivy → perfil (Luna, Sol o Estrella) → reto o lectura → validación 
 ## 0.6.0 · Ensayo en Xiaomi completado
 
 APK actualizada sobre 0.5.0. Se invocaron directamente PanelRetos y PanelLecturas mediante ADB, con API de prueba en la VM y PostgreSQL persistente. En nivel 1, un error dejó el saldo en cero y un acierto en el mismo ejercicio acreditó 300 s. Nivel 2 empezó en cero y ganó 300 s en comprensión lectora. Se verificaron ambos registros independientes y la pantalla de éxito. Se usaron respuestas sintéticas automatizadas. El cupo conjunto de prueba incluye esos 600 s hasta el cambio de día. Se retiró el puente, se cerró la API y se volvió a Netflix. Sigue pendiente la conexión permanente autenticada, el recorrido desde las tarjetas visibles de Projectivy, la voz y el control de reproducción.
+
+## Candidato 0.7.0
+
+Se compiló y verificó la APK con 213 actividades, 18 lecturas en total y 12 nuevas redactadas por Claude Code y revisadas. Se prepararon conexión HTTPS con huella de dispositivo, Compose y temporizador experimental para sesiones de YouTube iniciadas desde Family TV. Se probaron 12 casos del backend incluido el generador editorial simulado, 12 del motor y 600 registros. No se activó la API de pago de Claude. Pendientes de autorización y verificación el despliegue LAN, la vinculación y la prueba física del servicio de accesibilidad. La TV conserva la versión 0.6.0. Ver docs/PILOTO_07.md.

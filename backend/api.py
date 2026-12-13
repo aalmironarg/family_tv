@@ -78,6 +78,7 @@ class Saldo(Entrada):
 class Sesion(Entrada):
     sesion: UUID
     vence: datetime
+    restante_ms: int
 
 
 class Cierre(Entrada):
@@ -203,7 +204,8 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
             if previa:
                 if previa['perfil'] != perfil or previa['fin'] is not None:
                     raise HTTPException(409, 'Solicitud ya utilizada')
-                return {'sesion': previa['id'], 'vence': previa['vence'].astimezone(ZONA)}
+                return {'sesion': previa['id'], 'vence': previa['vence'].astimezone(ZONA),
+                        'restante_ms': int((previa['vence']-ahora).total_seconds()*1000)}
             if activa:
                 raise HTTPException(409, 'Ya hay una sesión en curso')
             ganado, uso = cuenta(db, perfil, ahora, activa)
@@ -214,7 +216,7 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
             vence = min(corte, ahora + timedelta(seconds=resto))
             db.execute('INSERT INTO sesiones(id,perfil,dia,inicio,vence) VALUES (%s,%s,%s,%s,%s)',
                        (datos.solicitud, perfil, ahora.date(), ahora, vence))
-            return {'sesion': datos.solicitud, 'vence': vence}
+            return {'sesion': datos.solicitud, 'vence': vence, 'restante_ms': int((vence-ahora).total_seconds()*1000)}
 
     @app.post('/perfiles/{perfil}/youtube/{sesion}/cerrar')
     def detener(perfil: UUID, sesion: UUID) -> Cierre:

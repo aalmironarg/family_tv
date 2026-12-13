@@ -86,6 +86,30 @@ class Home : Activity() {
         setIntent(nuevo)
         pendiente=true
     }
+    private val identidad by lazy { Identidad(applicationContext) }
+    private var solicitud:UUID?=null
+    private fun youtube(){
+        val api=servidor ?: return
+        val control=Tiempo.activo
+        val destino=intento(3)
+        if(control==null || destino==null){
+            inicio("Se requiere activar Family TV · Tiempo de YouTube en Accesibilidad")
+            return
+        }
+        val id=solicitud ?: UUID.randomUUID().also {solicitud=it}
+        val desde=android.os.SystemClock.elapsedRealtime()
+        consultar({api.iniciar(id)},{inicio("Sin autorización. Revisá la conexión, la sesión o el saldo.")}) { ms ->
+            try {
+                check(control===Tiempo.activo)
+                control.vigilar(api,id,desde+ms)
+                startActivity(destino)
+            }catch(e:Exception){
+                control.terminar(false)
+                Thread {runCatching {api.cerrar(id)}}.start()
+                inicio("No se pudo abrir YouTube")
+            }
+        }
+    }
     private var servidor:Servidor?=null
     private var remoto:Pair<UUID,org.json.JSONObject>?=null
     private var saldo=0
@@ -116,7 +140,7 @@ class Home : Activity() {
         val uuid=prefs.getString(llave,null) ?: UUID.randomUUID().toString().also {
             prefs.edit().putString(llave,it).apply()
         }
-        val api=Servidor(UUID.fromString(uuid),nivel)
+        val api=Servidor(UUID.fromString(uuid),nivel,identidad)
         fun continuar(){
             inicio()
             if(panel>=0){foco.pos=panel;aceptar()}
@@ -146,7 +170,7 @@ class Home : Activity() {
     }
     private fun perfilesInicio(){
         generacion++;ocupado=false;editor=null
-        inicio();servidor=null;remoto=null;reenvio=null;saldo=0
+        inicio();servidor=null;solicitud=null;remoto=null;reenvio=null;saldo=0
         ir(PERFIL,nivel.coerceIn(1,3)-1)
     }
     private fun entrarDesdePanel(){
@@ -184,7 +208,7 @@ class Home : Activity() {
     fun inicio(mensaje:String=""){escucha++;grabando=false;inicial="";clave="";manosLibres=false;app=-1;ir(INICIO,previo,mensaje)}
     fun nuevo(t:Int){
         tipo=t
-        remoto=null;reenvio=null
+        solicitud=null;remoto=null;reenvio=null
         val api=servidor
         if(api!=null){
             consultar({api.nuevo(tipos[t])},{servidor=null;nuevo(t)}) {
@@ -200,8 +224,8 @@ class Home : Activity() {
     fun abrir(){
         if(remoto==null){perfilesInicio();return}
         val elegida=app
-        if(elegida==3){inicio("YouTube sigue en modo de prueba. No se inició la reproducción.");return}
         if(reglas.limites[elegida]==0){inicio("Acceso bloqueado en Family TV");return}
+        if(elegida==3){youtube();return}
         val intent=intento(elegida)
         inicio()
         if(intent==null){aviso="Aplicación no disponible";return}
@@ -361,7 +385,7 @@ class Home : Activity() {
                     4 -> {circulo(cx-44,274f,17f,rgb("F81430"));circulo(cx-44,274f,12f,blanco);circulo(cx-44,274f,11f,rgb("F81430"));forma(blanco,cx-47,268f,cx-47,280f,cx-38,274f);txt("Music",cx+13,282f,23f,blanco,true,true)}
                 }
                 if(!disponibles[i]){rect(x,y,w,h,0x7f07122b);txt("No disponible",cx,y+h+19,14f,suave,false,true)}
-                else if(i==3)txt("Simulación",cx,y+h+19,14f,suave,false,true)
+                else if(i==3)txt("Con tiempo",cx,y+h+19,14f,suave,false,true)
             }
             txt("PARA EXPLORAR",48f,387f,15f,suave,true)
             listOf("Retos","Lecturas","Galería").forEachIndexed { j,s ->
@@ -379,6 +403,7 @@ class Home : Activity() {
         if(pagina!=PERFIL) txt(perfiles[nivel-1]+" · "+estado(),585f,55f,17f,suave)
         if(pagina==PERFIL){
 
+            txt("Vinculación · "+identidad.huella,48f,472f,12f,suave)
             txt("¿Quién va a jugar?",48f,154f,38f,blanco,true)
             txt("Cada perfil tiene su nivel y sus propios minutos.",48f,196f,20f,suave)
             for(i in 0..2) boton(sel==i,48f+292*i,249f,280f,103f,perfiles[i]+" · Nivel "+(i+1),22f)
@@ -389,7 +414,7 @@ class Home : Activity() {
         when(pagina){
             RETOS->{
                 txt(if(app<0)"Elegí un desafío" else "Un reto para "+nombres[app],48f,135f,34f,blanco,true)
-                txt(if(app==3)"Solo práctica. YouTube no se abrirá desde esta demo." else "Elegí una categoría. Si te equivocás, te damos una pista.",48f,172f,18f,suave)
+                txt(if(app==3)"El tiempo incluye pausas y menús. Requiere el servicio de tiempo." else "Elegí una categoría. Si te equivocás, te damos una pista.",48f,172f,18f,suave)
                 for(i in 0..5) boton(sel==i,48f+i%3*292,196f+i/3*91,280f,79f,nombresReto[i],22f)
                 boton(sel==6,48f,378f,864f,73f,"Lectura y comprensión",22f)
             }
@@ -408,9 +433,9 @@ class Home : Activity() {
             }
             RESPUESTA->{
                 txt("¡Muy bien!",48f,211f,46f,rgb("7DE3B9"),true)
-                txt(if(app==3)"Reto superado. El límite de YouTube aún está en prueba." else "Encontraste la respuesta correcta.",48f,260f,23f)
+                txt(if(app==3)"Tu sesión incluye pausas y menús de YouTube." else "Encontraste la respuesta correcta.",48f,260f,23f)
                 txt(if(remoto==null) "Práctica local · Sin crédito ni apertura de apps" else "Confirmado · "+estado(),48f,298f,18f,suave)
-                boton(true,48f,321f,340f,63f,if(app>=0 && remoto==null) "Volver a perfiles" else when(app){-1->if(tipo==6)"Leer otra fábula" else "Probar otro reto";3->"Volver al inicio";else->"Abrir "+nombres[app]})
+                boton(true,48f,321f,340f,63f,if(app>=0 && remoto==null) "Volver a perfiles" else when(app){-1->if(tipo==6)"Leer otra fábula" else "Probar otro reto";3->"Abrir YouTube";else->"Abrir "+nombres[app]})
             }
             CLAVE->{
                 txt(if(prefs.contains("sal"))"Ingreso adulto" else if(inicial.isEmpty())"Creá tu PIN de adulto" else "Confirmá el PIN",48f,180f,31f,blanco,true)
