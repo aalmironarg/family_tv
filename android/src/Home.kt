@@ -195,12 +195,13 @@ class Home : Activity() {
     fun ir(destino:Pagina,pos:Int=0,mensaje:String=""){
         pagina=destino;foco.pos=pos;aviso=mensaje
         vista.contentDescription=when(destino){
-            RETOS -> if(app in nombres.indices) "Elegí un reto para "+nombres[app] else "Retos"
+            RETOS -> if(app in nombres.indices) "Elegí un reto para "+nombres[app] else "Retos · "+estado()
             LECTURA -> "Lectura"
             PREGUNTA -> if(tipo==6) "Comprensión lectora" else nombresReto[tipo]
-            RESPUESTA -> "Reto superado"
-            PERFIL -> "Elegí tu perfil"
-            INICIO -> "Family TV"
+            RESPUESTA -> "Reto superado · "+estado()
+            PERFIL -> if(intent.getBooleanExtra("vinculacion",false))
+                "Vinculación "+identidad.huella else "Elegí tu perfil"
+            INICIO -> "Family TV · "+estado()
             else -> null
         }
         reiniciarEspera();vista.invalidate()

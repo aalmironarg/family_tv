@@ -56,3 +56,7 @@ APK actualizada sobre 0.5.0. Se invocaron directamente PanelRetos y PanelLectura
 ## Candidato 0.7.0
 
 Se compiló y verificó la APK con 213 actividades, 18 lecturas en total y 12 nuevas redactadas por Claude Code y revisadas. Se prepararon conexión HTTPS con huella de dispositivo, Compose y temporizador experimental para sesiones de YouTube iniciadas desde Family TV. Se probaron 12 casos del backend incluido el generador editorial simulado, 12 del motor y 600 registros. No se activó la API de pago de Claude. Pendientes de autorización y verificación el despliegue LAN, la vinculación y la prueba física del servicio de accesibilidad. La TV conserva la versión 0.6.0. Ver docs/PILOTO_07.md.
+
+## 0.7.1 · Servicio instalado
+
+Se instaló la actualización firmada en la Xiaomi, se desplegó familytv-api con reinicio automático en Portainer y se registró la huella de la TV. API sin credencial respondió 401, healthcheck healthy. Se conservaron dos perfiles con 300 segundos cada uno y se verificó desde la TV el saldo de Luna por HTTPS sin adb reverse. La ubicación de los datos de esta instalación se describe en docs/PILOTO_07.md. Falta confirmar el servicio de tiempo y comprobar el retorno en la TV. PIN pendiente.

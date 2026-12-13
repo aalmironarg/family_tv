@@ -16,3 +16,11 @@ Con el entorno Python del backend, definir ANTHROPIC_MODEL y ANTHROPIC_API_KEY s
 ## Pruebas
 
 Ejecutar python -B -m unittest backend.test_red backend.test_claude_lote backend.test_integracion backend.test_persistencia y python -B -m unittest discover -s tests. El conector de Anthropic se prueba con transporte simulado. Las pruebas no exponen puertos.
+
+## Instalación doméstica 0.7.1
+
+El stack familytv-api de Portainer usa un subdirectorio de servicio en el volumen del proyecto. El archivo privado resultados/portainer-familytv-07.yml conserva el Compose efectivo. No iniciar además el Compose de ejemplo sobre el mismo puerto. El árbol resultados/servicio07 contiene una copia de backend, familytv, ejemplos, dependencias Python 3.11 y resultados. Solo la subcarpeta de datos de PostgreSQL es escribible por el servicio. La base del piloto anterior quedó separada. No copiar una base en uso. Los cambios de Git no cambian automáticamente el servicio. Conservar el volumen del proyecto y el certificado privado durante las actualizaciones.
+
+La pantalla de perfiles admite el extra booleano vinculacion para presentar la huella pública como descripción accesible durante el alta supervisada. El secreto nunca sale de las preferencias excepto como credencial de solicitudes HTTPS. Tras una reinstalación sin conservar datos se necesita una nueva vinculación. El archivo de autorización activo se ubica en resultados/servicio07/resultados/red/tv.sha256. No publicar los archivos de ejecución. Eliminar la autorización del dispositivo extraviado antes de reemplazarlo.
+
+Para usar los retos abrir las tarjetas de Family TV en Projectivy. El temporizador se aplica al acceso de YouTube de Family TV. El botón físico de YouTube, Cast y otras entradas externas quedan fuera de la prueba. La duración incluye menús y pausas. El cupo de 60 minutos se comparte entre perfiles y se reinicia a medianoche de Argentina.
