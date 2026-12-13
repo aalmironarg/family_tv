@@ -79,21 +79,47 @@ class Home : Activity() {
             }
         };setContentView(vista)
     }
+    private var pendiente=true
+    private var panel=-1
+    override fun onNewIntent(nuevo:Intent){
+        super.onNewIntent(nuevo)
+        setIntent(nuevo)
+        pendiente=true
+    }
+    private fun entrarDesdePanel(){
+        generacion++;ocupado=false;editor=null
+        inicio()
+        panel=Panel.destino(intent.component?.className)
+        if(panel>=0){
+            foco.pos=panel
+            aceptar()
+        }
+    }
     override fun onResume(){
         super.onResume()
         for(i in 0..4) disponibles[i]=intento(i)!=null
+        if(pendiente){pendiente=false;entrarDesdePanel()}
         vista.removeCallbacks(reloj);vista.postDelayed(reloj,45000);reiniciarEspera();vista.invalidate()
     }
     override fun onPause(){
         escucha++;grabando=false;vista.removeCallbacks(ocio);vista.removeCallbacks(reloj)
         if(pagina==REGLAS) editor=null
-        if(pagina==REGLAS||pagina==CLAVE||pagina==ADULTO||(pagina==MICRO && !permisoEnCurso)){generacion++;ocupado=false;inicial="";clave="";pagina=INICIO;foco.pos=8;aviso=""}
+        if(pagina==REGLAS||pagina==CLAVE||pagina==ADULTO||(pagina==MICRO && !permisoEnCurso)){generacion++;ocupado=false;inicial="";clave="";pagina=INICIO;vista.contentDescription="Family TV";foco.pos=8;aviso=""}
         super.onPause()
     }
     fun intento(i:Int):Intent?=packageManager.getLeanbackLaunchIntentForPackage(paquetes[i])?:packageManager.getLaunchIntentForPackage(paquetes[i])
     private fun reiniciarEspera(){vista.removeCallbacks(ocio);if(pagina==INICIO)vista.postDelayed(ocio,180000)}
     fun ir(destino:Pagina,pos:Int=0,mensaje:String=""){
-        pagina=destino;foco.pos=pos;aviso=mensaje;reiniciarEspera();vista.invalidate()
+        pagina=destino;foco.pos=pos;aviso=mensaje
+        vista.contentDescription=when(destino){
+            RETOS -> if(app in nombres.indices) "Elegí un reto para "+nombres[app] else "Retos"
+            LECTURA -> "Lectura"
+            PREGUNTA -> if(tipo==6) "Comprensión lectora" else nombresReto[tipo]
+            RESPUESTA -> "Reto superado"
+            INICIO -> "Family TV"
+            else -> null
+        }
+        reiniciarEspera();vista.invalidate()
     }
     fun inicio(mensaje:String=""){escucha++;grabando=false;inicial="";clave="";manosLibres=false;app=-1;ir(INICIO,previo,mensaje)}
     fun nuevo(t:Int){
@@ -109,7 +135,7 @@ class Home : Activity() {
         val intent=intento(elegida)
         inicio()
         if(intent==null){aviso="Aplicación no disponible";return}
-        try { startActivity(intent) } catch(e:RuntimeException){ aviso="No se pudo abrir la aplicación";vista.invalidate() }
+        try { startActivity(intent);if(panel>=0) finish() } catch(e:RuntimeException){ aviso="No se pudo abrir la aplicación";vista.invalidate() }
     }
     fun aceptar(){
         val i=foco.pos
@@ -140,6 +166,8 @@ class Home : Activity() {
     }
     @Deprecated("Compatibilidad con el control remoto")
     override fun onBackPressed(){
+        if(panel>=0 && (pagina==RETOS || pagina==RESPUESTA || (pagina==LECTURA && panel==6))){finish();return}
+        if(pagina==LECTURA){ir(RETOS,6);return}
         when(pagina){
             INICIO -> finish()
             REGLAS -> editor?.let { procesar(it.atras()) }
@@ -283,7 +311,8 @@ class Home : Activity() {
             RETOS->{
                 txt(if(app<0)"Elegí un desafío" else "Un reto para "+nombres[app],48f,135f,34f,blanco,true)
                 txt(if(app==3)"Solo práctica. YouTube no se abrirá desde esta demo." else "Elegí una categoría. Si te equivocás, te damos una pista.",48f,172f,18f,suave)
-                for(i in 0..5) boton(sel==i,48f+i%3*292,210f+i/3*115,280f,97f,nombresReto[i],22f)
+                for(i in 0..5) boton(sel==i,48f+i%3*292,196f+i/3*91,280f,79f,nombresReto[i],22f)
+                boton(sel==6,48f,378f,864f,73f,"Lectura y comprensión",22f)
             }
             LECTURA->{
                 txt("FÁBULAS DE ESOPO     /     VERSIÓN LIBRE",48f,111f,16f,oro,true)

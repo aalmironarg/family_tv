@@ -2,9 +2,11 @@ import ar.familytv.piloto.*
 
 fun main(){
     probarReglas()
+    for((i,ruta) in Panel.rutas.withIndex()) check(Panel.destino("ar.familytv.piloto.Panel"+ruta)==i)
+    for(x in listOf(null,"ar.familytv.piloto.Home","otra.PanelNetflix","ar.familytv.piloto.PanelAdultos")) check(Panel.destino(x)==-1)
     val f=Foco()
     check(f.pos==2)
-    val tablas=mapOf(Pagina.INICIO to 9,Pagina.RETOS to 6,Pagina.CLAVE to 12,Pagina.PREGUNTA to 3,Pagina.GALERIA to 3,Pagina.ADULTO to 5)
+    val tablas=mapOf(Pagina.INICIO to 9,Pagina.RETOS to 7,Pagina.CLAVE to 12,Pagina.PREGUNTA to 3,Pagina.GALERIA to 3,Pagina.ADULTO to 5)
     for((pag,n) in tablas){
         for(inicio in 0 until n){
             val vistos=mutableSetOf(inicio)
@@ -23,7 +25,7 @@ fun main(){
     check(!a.contentEquals(Clave.derivar("246811",sal)))
     check(!a.contentEquals(Clave.derivar("246810",prueba)))
     check(runCatching { Clave.derivar("777",sal) }.isFailure)
-    println("OK: navegación desde 38 posiciones en seis pantallas y pruebas de PIN sintético")
+    println("OK: navegación desde 39 posiciones en seis pantallas y pruebas de PIN sintético")
 }
 
 fun probarReglas(){

@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ar.familytv.piloto" android:versionCode="2" android:versionName="0.4.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ar.familytv.piloto" android:versionCode="3" android:versionName="0.5.0">
   <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34"/>
   <uses-feature android:name="android.software.leanback" android:required="true"/>
   <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
@@ -12,11 +12,60 @@
     <package android:name="com.google.android.youtube.tvmusic"/>
   </queries>
   <application android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:label="Family TV" android:icon="@drawable/icon" android:banner="@drawable/banner" android:allowBackup="false" android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false">
-    <activity android:name=".Home" android:label="Family TV" android:banner="@drawable/banner" android:icon="@drawable/icon" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTop">
+    <activity android:name=".Home" android:label="Family TV" android:banner="@drawable/banner" android:icon="@drawable/icon" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTask">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
       </intent-filter>
     </activity>
+      <activity-alias android:name=".PanelNetflix" android:targetActivity=".Home" android:exported="true"
+        android:label="Family TV · Netflix" android:banner="@drawable/ftv_netflix" android:icon="@drawable/ftv_netflix">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+        </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".PanelDisney" android:targetActivity=".Home" android:exported="true"
+        android:label="Family TV · Disney+" android:banner="@drawable/ftv_disney" android:icon="@drawable/ftv_disney">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+        </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".PanelSpotify" android:targetActivity=".Home" android:exported="true"
+        android:label="Family TV · Spotify" android:banner="@drawable/ftv_spotify" android:icon="@drawable/ftv_spotify">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+        </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".PanelYouTube" android:targetActivity=".Home" android:exported="true"
+        android:label="Family TV · YouTube" android:banner="@drawable/ftv_youtube" android:icon="@drawable/ftv_youtube">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+        </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".PanelMusic" android:targetActivity=".Home" android:exported="true"
+        android:label="Family TV · YouTube Music" android:banner="@drawable/ftv_music" android:icon="@drawable/ftv_music">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+        </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".PanelRetos" android:targetActivity=".Home" android:exported="true"
+        android:label="Family TV · Retos" android:banner="@drawable/ftv_retos" android:icon="@drawable/ftv_retos">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+        </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".PanelLecturas" android:targetActivity=".Home" android:exported="true"
+        android:label="Family TV · Lecturas" android:banner="@drawable/ftv_lecturas" android:icon="@drawable/ftv_lecturas">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+        </intent-filter>
+    </activity-alias>
   </application>
 </manifest>

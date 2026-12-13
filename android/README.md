@@ -35,3 +35,13 @@ Desde la raíz con Bash, curl, unzip, tar y Python 3.11. El primer paso descarga
     build/jdk/bin/java -jar build/prueba.jar
 
 El resultado es build/FamilyTV.apk. No subir las claves ni los archivos de build. Las pruebas de JVM comprueban el grafo de foco y la derivación del PIN. Quedan por comprobar la instalación, el comportamiento del fabricante, el audio y la legibilidad física. El saldo de PostgreSQL y la integración de voz del servidor quedan fuera de este piloto sin red.
+
+## Projectivy y Family TV 0.5.0
+
+Las tarjetas de Family TV se identifican por su prefijo. Las cinco de entretenimiento entran al selector de desafíos para la app indicada. La sexta abre Retos y la séptima Lecturas. El destino se limita a la lista interna, nunca a un nombre de paquete elegido por otra app. Los accesos de práctica no abren servicios. La tarjeta de YouTube sigue en modo de simulación. Los aciertos anteriores no autorizan nuevas entradas.
+
+Desde las categorías, bajá a Lectura y comprensión si preferís una fábula para avanzar. Leé, presioná OK y respondé la pregunta. El piloto comprueba la respuesta, sin usar el micrófono. Los límites positivos siguen simulados. En una instalación nueva, agregá a Projectivy únicamente los accesos educativos. Ocultá las filas directas y Continuar viendo. Esto organiza la navegación pero no bloquea el botón de Netflix, Google TV ni otros accesos externos.
+
+Las imágenes del panel se pueden regenerar desde la raíz con build/jdk/bin/java -Djava.awt.headless=true android/Tarjetas.java y las fuentes DejaVu Sans instaladas.
+
+En Projectivy 4.74 c101 las entradas de una misma aplicación se agrupan. Después de compilar la app principal, ejecutar bash android/accesos.sh. El script usa la firma local y genera siete APK auxiliares en resultados/panel, con prefijos 01 a 07 y sin permisos. Cada acceso inicia una actividad explícita de Family TV. Los accesos requieren la versión 0.5.0 o posterior. Para volver atrás se pueden quitar individualmente sin borrar los datos del piloto.
