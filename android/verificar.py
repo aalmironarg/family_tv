@@ -29,5 +29,5 @@ assert "leanback-launchable-activity: name='ar.familytv.piloto.Home'" in info
 assert "targetSdkVersion:'34'" in info
 assert "uses-feature-not-required: name='android.hardware.microphone'" in info
 assert "uses-feature-not-required: name='android.hardware.touchscreen'" in info
-assert 'android.permission.INTERNET' not in info
+assert 'android.permission.INTERNET' in info
 print('Paquete y contenido de práctica verificados')

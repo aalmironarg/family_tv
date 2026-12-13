@@ -12,7 +12,7 @@ object Clave {
     }
 }
 
-enum class Pagina { INICIO, RETOS, PREGUNTA, LECTURA, RESPUESTA, GALERIA, CLAVE, ADULTO, MICRO, REGLAS }
+enum class Pagina { PERFIL, INICIO, RETOS, PREGUNTA, LECTURA, RESPUESTA, GALERIA, CLAVE, ADULTO, MICRO, REGLAS }
 
 class Foco {
     var pos = 2
@@ -32,7 +32,7 @@ class Foco {
                 else -> (pos/3+y).coerceIn(0,1)*3+(pos%3+x).coerceIn(0,2)
             }
             Pagina.CLAVE -> (pos/3+y).coerceIn(0,3)*3+(pos%3+x).coerceIn(0,2)
-            Pagina.PREGUNTA -> (pos+x+y).coerceIn(0,2)
+            Pagina.PERFIL, Pagina.PREGUNTA -> (pos+x+y).coerceIn(0,2)
             Pagina.GALERIA -> (pos+x+y+3)%3
             Pagina.ADULTO -> (pos+x+y).coerceIn(0,4)
             else -> pos

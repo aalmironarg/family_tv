@@ -27,7 +27,7 @@ class Perfil(Entrada):
 
 
 class Pedido(Entrada):
-    tipo: Literal['serie', 'reparto', 'cambios', 'orden', 'calendario', 'adivinanza']
+    tipo: Literal['serie', 'reparto', 'cambios', 'orden', 'calendario', 'adivinanza', 'lectura']
 
 
 class Respuesta(Entrada):
@@ -50,9 +50,14 @@ class Ficha(Entrada):
     opciones: dict[Literal['A', 'B', 'C'], int | str]
 
 
+class Lectura(Ficha):
+    titulo: str
+    texto: str
+
+
 class Desafio(Entrada):
     reto: UUID
-    ficha: Ficha
+    ficha: Lectura | Ficha
 
 
 class Resultado(Entrada):
@@ -116,6 +121,23 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
                 activa = None
             yield db, ahora, fila['nivel'], activa
 
+    def cuenta(db, perfil, ahora, activa):
+        args = (perfil, ahora.date())
+        ganado = db.execute('SELECT COALESCE(sum(credito),0) AS total FROM retos WHERE perfil=%s AND dia=%s', args).fetchone()['total']
+        uso = db.execute('SELECT COALESCE(sum(ceil(extract(epoch FROM fin-inicio))),0) AS total FROM sesiones WHERE perfil=%s AND dia=%s AND fin IS NOT NULL', args).fetchone()['total']
+        if activa and activa['perfil'] == perfil:
+            uso += max(0, ceil((ahora - activa['inicio']).total_seconds()))
+        return ganado, int(uso)
+
+    @app.put('/perfiles/{perfil}')
+    def vincular(perfil: UUID, datos: Perfil) -> Alta:
+        with psycopg.connect(dsn) as db:
+            db.execute('INSERT INTO perfiles VALUES (%s,%s) ON CONFLICT DO NOTHING', (perfil, datos.nivel))
+            nivel = db.execute('SELECT nivel FROM perfiles WHERE id=%s', (perfil,)).fetchone()[0]
+            if nivel != datos.nivel:
+                raise HTTPException(409, 'Nivel incompatible')
+        return {'perfil': perfil, 'nivel': nivel}
+
     @app.post('/perfiles', status_code=201)
     def alta(datos: Perfil) -> Alta:
         perfil = uuid4()
@@ -126,15 +148,25 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
     @app.post('/perfiles/{perfil}/retos', status_code=201)
     def nuevo(perfil: UUID, pedido: Pedido) -> Desafio:
         with turno(perfil) as (db, ahora, nivel, _):
-            fuente = motor if pedido.tipo in ('serie', 'reparto', 'cambios') else logica
-            reto = fuente.generar(pedido.tipo, nivel, randbits(64))
-            correcciones = {k: reto.corregir(k) for k in 'ABC'}
-            letra, = [k for k, v in correcciones.items() if v['correcta']]
-            pista = next(v['pista'] for v in correcciones.values() if not v['correcta'])
+            if pedido.tipo == 'lectura':
+                import json
+                from secrets import choice
+                ruta = Path(__file__).resolve().parents[1] / 'ejemplos' / 'lecturas.json'
+                f = choice([x for x in json.loads(ruta.read_text('utf8')) if x['nivel'] == nivel])
+                letra, pista = 'ABC'[f['correcta']], f['pista']
+                publica = dict(tipo='lectura', nivel=nivel, titulo=f['titulo'], texto=f['texto'],
+                               consigna=f['pregunta'], opciones=dict(zip('ABC', f['opciones'])))
+            else:
+                fuente = motor if pedido.tipo in ('serie', 'reparto', 'cambios') else logica
+                reto = fuente.generar(pedido.tipo, nivel, randbits(64))
+                correcciones = {k: reto.corregir(k) for k in 'ABC'}
+                letra, = [k for k, v in correcciones.items() if v['correcta']]
+                pista = next(v['pista'] for v in correcciones.values() if not v['correcta'])
+                publica = reto.publica()
             clave = uuid4()
             db.execute('INSERT INTO retos(id,perfil,dia,letra,pista,premio) VALUES (%s,%s,%s,%s,%s,%s)',
                        (clave, perfil, ahora.date(), letra, pista, premio))
-            return {'reto': clave, 'ficha': reto.publica()}
+            return {'reto': clave, 'ficha': publica}
 
     @app.post('/perfiles/{perfil}/retos/{reto}/responder')
     def responder(perfil: UUID, reto: UUID, datos: Respuesta) -> Resultado:
@@ -160,11 +192,9 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
     def saldo(perfil: UUID) -> Saldo:
         with turno(perfil) as (db, ahora, _, activa):
             d = db.execute('SELECT * FROM dias WHERE dia=%s', (ahora.date(),)).fetchone()
-            uso = d['usado']
-            if activa:
-                uso += max(0, ceil((ahora - activa['inicio']).total_seconds()))
-            return {'dia': d['dia'], 'limite_s': d['limite'], 'ganado_s': d['ganado'],
-                    'usado_s': uso, 'disponible_s': d['ganado'] - uso, 'en_uso': bool(activa)}
+            ganado, uso = cuenta(db, perfil, ahora, activa)
+            return {'dia': d['dia'], 'limite_s': d['limite'], 'ganado_s': ganado,
+                    'usado_s': uso, 'disponible_s': max(0, ganado - uso), 'en_uso': bool(activa)}
 
     @app.post('/perfiles/{perfil}/youtube')
     def iniciar(perfil: UUID, datos: Inicio) -> Sesion:
@@ -176,9 +206,9 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
                 return {'sesion': previa['id'], 'vence': previa['vence'].astimezone(ZONA)}
             if activa:
                 raise HTTPException(409, 'Ya hay una sesión en curso')
-            d = db.execute('SELECT * FROM dias WHERE dia=%s', (ahora.date(),)).fetchone()
-            resto = d['ganado'] - d['usado']
-            if not resto:
+            ganado, uso = cuenta(db, perfil, ahora, activa)
+            resto = ganado - uso
+            if resto <= 0:
                 raise HTTPException(403, 'Saldo agotado')
             corte = datetime.combine(ahora.date() + timedelta(days=1), time.min, ZONA)
             vence = min(corte, ahora + timedelta(seconds=resto))

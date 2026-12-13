@@ -75,7 +75,25 @@ class Integracion(unittest.TestCase):
         with ThreadPoolExecutor(6) as pool:
             respuestas = list(pool.map(lambda _: self.c.post(url, json={'opcion': letra}).json(), range(12)))
         self.assertTrue(all(r == respuestas[0] for r in respuestas))
-        self.assertEqual(self.saldo(self.b)['ganado_s'], 300)
+        self.assertEqual(self.saldo()['ganado_s'], 300)
+        self.assertEqual(self.saldo(self.b)['ganado_s'], 0)
+        self.assertEqual(self.iniciar(self.b).status_code, 403)
+
+    def test_lectura_y_reconexion(self):
+        for nivel in range(1, 4):
+            ruta = '/perfiles/' + str(uuid4())
+            for _ in range(2):
+                self.assertEqual(self.c.put(ruta, json={'nivel': nivel}).status_code, 200)
+            data = self.c.post(ruta+'/retos', json={'tipo': 'lectura'}).json()
+            f = data['ficha']
+            self.assertTrue(f['texto'] and f['titulo'])
+            self.assertFalse({'correcta', 'pista'} & f.keys())
+            url = ruta+'/retos/'+data['reto']+'/responder'
+            for letra in 'ABC':
+                if self.c.post(url, json={'opcion': letra}).json()['correcta']:
+                    break
+            self.reiniciar()
+            self.assertEqual(self.saldo(ruta)['disponible_s'], 300)
 
     def test_tope_compartido_incluso_tras_consumir(self):
         self.assertEqual(self.iniciar().status_code, 403)
@@ -85,7 +103,11 @@ class Integracion(unittest.TestCase):
         self.assertEqual(self.ganar(), 100)
         self.assertEqual(self.iniciar().status_code, 200)
         self.ahora += timedelta(hours=2)
-        self.assertEqual(self.saldo(self.b)['usado_s'], 3600)
+        self.assertEqual(self.saldo()['usado_s'], 2200)
+        self.assertEqual(self.saldo(self.b)['disponible_s'], 1400)
+        self.assertEqual(self.iniciar(self.b).status_code, 200)
+        self.ahora += timedelta(hours=1)
+        self.assertEqual(self.saldo(self.b)['usado_s'], 1400)
         self.assertEqual(self.ganar(self.b), 0)
         self.assertEqual(self.iniciar(self.b).status_code, 403)
         self.assertEqual(self.saldo()['disponible_s'], 0)
@@ -97,7 +119,8 @@ class Integracion(unittest.TestCase):
         self.assertEqual(self.iniciar(clave=clave).json(), r)
         self.ahora += timedelta(seconds=45)
         self.reiniciar()
-        self.assertEqual(self.saldo(self.b)['disponible_s'], 255)
+        self.assertEqual(self.saldo()['disponible_s'], 255)
+        self.assertEqual(self.saldo(self.b)['disponible_s'], 0)
         self.assertEqual(self.iniciar(self.b).status_code, 409)
         url = self.a + '/youtube/' + clave + '/cerrar'
         self.assertEqual(self.c.post(url.replace(self.a, self.b)).status_code, 404)
@@ -106,7 +129,7 @@ class Integracion(unittest.TestCase):
         self.assertEqual(self.c.post(url).json(), fin)
         self.assertEqual(self.iniciar(clave=clave).status_code, 409)
         self.assertEqual(self.saldo()['usado_s'], 45)
-        self.assertEqual(self.iniciar(self.b).status_code, 200)
+        self.assertEqual(self.iniciar().status_code, 200)
 
     def test_corte_a_medianoche(self):
         self.ahora = self.ahora.replace(hour=23, minute=59, second=50)
@@ -124,6 +147,7 @@ class Integracion(unittest.TestCase):
 
     def test_dos_aperturas_simultaneas(self):
         self.ganar()
+        self.ganar(self.b)
         with ThreadPoolExecutor(2) as pool:
             estados = list(pool.map(lambda p: self.iniciar(p).status_code, (self.a, self.b)))
         self.assertEqual(sorted(estados), [200, 409])
@@ -152,4 +176,4 @@ class Integracion(unittest.TestCase):
         for config in ({'premio': 0}, {'limite': 3601}, {'premio': True}, {'limite': 60}):
             with self.assertRaises(ValueError):
                 crear_app(self.dsn, **config)
-        self.assertEqual(len(self.c.get('/openapi.json').json()['paths']), 6)
+        self.assertEqual(len(self.c.get('/openapi.json').json()['paths']), 7)

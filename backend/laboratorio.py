@@ -27,6 +27,9 @@ class Cliente:
     def get(self, url):
         return asyncio.run(self.solicitar('GET', url))
 
+    def put(self, url, **kwargs):
+        return asyncio.run(self.solicitar('PUT', url, **kwargs))
+
     def post(self, url, **kwargs):
         return asyncio.run(self.solicitar('POST', url, **kwargs))
 
@@ -39,16 +42,33 @@ def base_temporal():
         tmp = tempfile.TemporaryDirectory(prefix='ftv-')
         stack.callback(tmp.cleanup)
         raiz = Path(tmp.name)
-        datos = raiz / 'pg'
-        binarios = Path(find_spec('pgserver').origin).parent / 'pginstall' / 'bin'
+        yield from _postgres(raiz, stack)
+
+
+@contextmanager
+def base_piloto():
+    if sys.platform != 'linux' or os.geteuid() == 0:
+        raise RuntimeError('Usá Linux con usuario sin privilegios')
+    raiz = Path(__file__).resolve().parents[1] / 'resultados' / 'pg-piloto'
+    raiz.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if raiz.is_symlink() or raiz.stat().st_mode & 0o077 or raiz.stat().st_uid != os.geteuid():
+        raise RuntimeError('El directorio de laboratorio debe ser privado')
+    with ExitStack() as stack:
+        yield from _postgres(raiz, stack)
+
+
+def _postgres(raiz, stack):
+    datos = raiz / 'pg'
+    binarios = Path(find_spec('pgserver').origin).parent / 'pginstall' / 'bin'
+    if not (datos / 'PG_VERSION').exists():
         subprocess.run([binarios / 'initdb', '-D', datos, '-U', 'pruebas', '--auth-local=trust',
                         '--auth-host=reject', '--no-locale', '-E', 'UTF8'],
                        check=True, stdout=subprocess.DEVNULL)
-        pg = [binarios / 'pg_ctl', '-D', datos, '-w', '-s']
-        subprocess.run([*pg, '-l', raiz / 'postgres.log', '-o', f"-h '' -k {raiz}", 'start'], check=True)
-        stack.callback(subprocess.run, [*pg, 'stop', '-m', 'fast'], check=True)
-        dsn = f'host={raiz} user=pruebas dbname=postgres'
-        migrar(dsn)
-        with psycopg.connect(dsn) as db:
-            assert db.execute('SHOW listen_addresses').fetchone()[0] == ''
-        yield dsn
+    pg = [binarios / 'pg_ctl', '-D', datos, '-w', '-s']
+    subprocess.run([*pg, '-l', raiz / 'postgres.log', '-o', f"-h '' -k {raiz}", 'start'], check=True)
+    stack.callback(subprocess.run, [*pg, 'stop', '-m', 'fast'], check=True)
+    dsn = f'host={raiz} user=pruebas dbname=postgres'
+    migrar(dsn)
+    with psycopg.connect(dsn) as db:
+        assert db.execute('SHOW listen_addresses').fetchone()[0] == ''
+    yield dsn

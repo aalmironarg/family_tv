@@ -44,3 +44,7 @@ Se verificaron la compilación Android, la firma V3, las 201 fichas y los recorr
 ## Panel de Projectivy · 0.5.0
 
 Se actualizó el piloto de la Xiaomi. La entrada PanelNetflix mostró el selector de retos para Netflix. Hay siete categorías por servicio, incluida lectura y comprensión. Se comprobaron 39 posiciones, las reglas y los siete destinos en JVM, además de las pruebas educativas. Projectivy agrupó los alias. Se compilaron y verificaron siete accesos auxiliares para probarlos como tarjetas independientes. Falta validar el recorrido completo en cada servicio. Google TV sigue disponible. Continúan simulados los saldos y YouTube. Las propuestas para Claude están en docs/PROPUESTA_CLAUDE.md.
+
+## 0.6.0 · Piloto preparado en la rama Android
+
+Projectivy → perfil (Luna, Sol o Estrella) → reto o lectura → validación de la API → saldo individual. Sin conexión hay práctica sin créditos ni apertura de apps. El piloto mantiene YouTube en simulación y el PIN sin configurar. La API limita el total diario a 3600 segundos por hogar. Se verificaron 10 pruebas de backend con PostgreSQL, incluido reinicio y concurrencia, 12 del motor, 600 registros educativos, navegación de 42 posiciones y firma V3 de resultados/FamilyTV-0.6.0.apk. No se inició el servicio permanente ni se instaló la APK en la Xiaomi. Próximo paso: prueba supervisada con el puente temporal descrito en backend/README.md. Quedan por verificar el recorrido físico, el descuento durante reproducción y el micrófono.

@@ -86,14 +86,72 @@ class Home : Activity() {
         setIntent(nuevo)
         pendiente=true
     }
-    private fun entrarDesdePanel(){
-        generacion++;ocupado=false;editor=null
-        inicio()
-        panel=Panel.destino(intent.component?.className)
-        if(panel>=0){
-            foco.pos=panel
-            aceptar()
+    private var servidor:Servidor?=null
+    private var remoto:Pair<UUID,org.json.JSONObject>?=null
+    private var saldo=0
+    private var reenvio:Int?=null
+    private val perfiles=listOf("Luna","Sol","Estrella")
+    private fun estado()=if(servidor==null) "Práctica local" else "Saldo: "+(saldo/60)+" min "+(saldo%60)+" s"
+
+    private fun <T> consultar(tarea:()->T, error:()->Unit, listo:(T)->Unit){
+        val turno=++generacion
+        ocupado=true
+        aviso="Consultando…"
+        vista.invalidate()
+        Thread {
+            val resultado=runCatching(tarea)
+            runOnUiThread {
+                if(turno==generacion && !isFinishing && !isDestroyed){
+                    ocupado=false
+                    aviso=""
+                    resultado.fold(listo,{error()})
+                    vista.invalidate()
+                }
+            }
+        }.start()
+    }
+    private fun elegir(i:Int){
+        nivel=i+1
+        val llave="perfil.$i"
+        val uuid=prefs.getString(llave,null) ?: UUID.randomUUID().toString().also {
+            prefs.edit().putString(llave,it).apply()
         }
+        val api=Servidor(UUID.fromString(uuid),nivel)
+        fun continuar(){
+            inicio()
+            if(panel>=0){foco.pos=panel;aceptar()}
+        }
+        consultar({api.conectar()},{servidor=null;continuar()}) { segundos ->
+            servidor=api
+            saldo=segundos
+            continuar()
+        }
+    }
+    private fun corregir(i:Int){
+        val reto=remoto
+        if(reto==null){
+            val r=claves.getJSONArray(id)
+            if(i==r.getInt(0)) ir(RESPUESTA) else {aviso=r.getString(1);vista.invalidate()}
+            return
+        }
+        val api=servidor ?: return
+        val opcion=reenvio ?: i
+        reenvio=opcion
+        consultar({api.responder(reto.first,opcion)}, {
+            aviso="Sin confirmación. OK reintenta la misma respuesta. Atrás para salir."
+        }) { (pista,segundos) ->
+            reenvio=null
+            if(pista==null){saldo=segundos;ir(RESPUESTA)} else aviso=pista
+        }
+    }
+    private fun perfilesInicio(){
+        generacion++;ocupado=false;editor=null
+        inicio();servidor=null;remoto=null;reenvio=null;saldo=0
+        ir(PERFIL,nivel.coerceIn(1,3)-1)
+    }
+    private fun entrarDesdePanel(){
+        panel=Panel.destino(intent.component?.className)
+        perfilesInicio()
     }
     override fun onResume(){
         super.onResume()
@@ -105,6 +163,7 @@ class Home : Activity() {
         escucha++;grabando=false;vista.removeCallbacks(ocio);vista.removeCallbacks(reloj)
         if(pagina==REGLAS) editor=null
         if(pagina==REGLAS||pagina==CLAVE||pagina==ADULTO||(pagina==MICRO && !permisoEnCurso)){generacion++;ocupado=false;inicial="";clave="";pagina=INICIO;vista.contentDescription="Family TV";foco.pos=8;aviso=""}
+        if(!permisoEnCurso){generacion++;ocupado=false;pendiente=true}
         super.onPause()
     }
     fun intento(i:Int):Intent?=packageManager.getLeanbackLaunchIntentForPackage(paquetes[i])?:packageManager.getLaunchIntentForPackage(paquetes[i])
@@ -116,6 +175,7 @@ class Home : Activity() {
             LECTURA -> "Lectura"
             PREGUNTA -> if(tipo==6) "Comprensión lectora" else nombresReto[tipo]
             RESPUESTA -> "Reto superado"
+            PERFIL -> "Elegí tu perfil"
             INICIO -> "Family TV"
             else -> null
         }
@@ -124,11 +184,21 @@ class Home : Activity() {
     fun inicio(mensaje:String=""){escucha++;grabando=false;inicial="";clave="";manosLibres=false;app=-1;ir(INICIO,previo,mensaje)}
     fun nuevo(t:Int){
         tipo=t
+        remoto=null;reenvio=null
+        val api=servidor
+        if(api!=null){
+            consultar({api.nuevo(tipos[t])},{servidor=null;nuevo(t)}) {
+                remoto=it
+                ir(if(t==6) LECTURA else PREGUNTA)
+            }
+            return
+        }
         val candidatos=(0 until fichas.length()).filter { val f=fichas.getJSONObject(it); f.getInt("nivel")==nivel && f.getString("tipo")==tipos[t] }
         id=candidatos.filter { it!=id }.ifEmpty { candidatos }.random()
         ir(if(t==6) LECTURA else PREGUNTA)
     }
     fun abrir(){
+        if(remoto==null){perfilesInicio();return}
         val elegida=app
         if(elegida==3){inicio("YouTube sigue en modo de prueba. No se inició la reproducción.");return}
         if(reglas.limites[elegida]==0){inicio("Acceso bloqueado en Family TV");return}
@@ -152,24 +222,25 @@ class Home : Activity() {
             }
             RETOS -> nuevo(i)
             LECTURA -> ir(PREGUNTA)
-            PREGUNTA -> {
-                val r=claves.getJSONArray(id)
-                if(i==r.getInt(0)) ir(RESPUESTA) else {aviso=r.getString(1);vista.invalidate()}
-            }
+            PERFIL -> elegir(i)
+            PREGUNTA -> corregir(i)
             RESPUESTA -> if(app>=0) abrir() else nuevo(tipo)
             GALERIA -> inicio()
             CLAVE -> tecla(i)
             REGLAS -> editor?.let { procesar(it.aceptar()) }
-            ADULTO -> if(i==4){editor=EditorReglas(reglas);ir(REGLAS)} else if(i==3) ir(MICRO) else {nivel=i+1;prefs.edit().putInt("nivel",nivel).apply();inicio("Nivel $nivel seleccionado")}
+            ADULTO -> if(i==4){editor=EditorReglas(reglas);ir(REGLAS)} else if(i==3) ir(MICRO) else {nivel=i+1;prefs.edit().putInt("nivel",nivel).apply();perfilesInicio()}
             MICRO -> if(!grabando) probar()
         }
     }
     @Deprecated("Compatibilidad con el control remoto")
     override fun onBackPressed(){
+        if(ocupado){perfilesInicio();return}
         if(panel>=0 && (pagina==RETOS || pagina==RESPUESTA || (pagina==LECTURA && panel==6))){finish();return}
+        if(pagina==PREGUNTA && reenvio!=null){perfilesInicio();return}
         if(pagina==LECTURA){ir(RETOS,6);return}
         when(pagina){
-            INICIO -> finish()
+            PERFIL -> finish()
+            INICIO -> perfilesInicio()
             REGLAS -> editor?.let { procesar(it.atras()) }
             MICRO -> {escucha++;grabando=false;ir(ADULTO,3)}
             PREGUNTA -> if(tipo==6)ir(LECTURA) else ir(RETOS,tipo)
@@ -180,7 +251,7 @@ class Home : Activity() {
         val x=when(k){21->-1;22->1;else->0};val y=when(k){19->-1;20->1;else->0}
         val ok=k==KeyEvent.KEYCODE_DPAD_CENTER||k==KeyEvent.KEYCODE_ENTER||k==KeyEvent.KEYCODE_NUMPAD_ENTER
         if(x==0 && y==0 && !ok && !(pagina==CLAVE && k in 7..16)) return super.onKeyDown(k,e)
-        if(ocupado)return true
+        if(ocupado || (pagina==PREGUNTA && reenvio!=null && !ok))return true
         reiniciarEspera()
         if(manosLibres && pagina==GALERIA){inicio();return true}
         if(pagina==REGLAS && (x!=0 || y!=0)){
@@ -271,7 +342,7 @@ class Home : Activity() {
             txt(SimpleDateFormat("HH:mm",Locale.ROOT).format(Date()),669f,56f,19f,blanco,true)
             boton(sel==8,752f,30f,160f,39f,"Nivel $nivel   ·   Adultos",16f)
             txt("¿Qué elegimos hoy?",46f,142f,37f,blanco,true)
-            txt("Resolvé un reto para abrir una aplicación",48f,174f,18f,suave)
+            txt(perfiles[nivel-1]+" · "+estado()+" · Atrás para cambiar perfil",48f,174f,18f,suave)
             val fondos=listOf("16171D","092B58","1ED760","F6F7FA","22232F")
             for(i in 0..4){
                 val x=floatArrayOf(48f,216f,384f,590f,758f)[i];val w=if(i==2)192f else 154f
@@ -301,12 +372,20 @@ class Home : Activity() {
                 if(j==2){circulo(x+39,427f,4f,ac);forma(ac,x+17,445f,x+28,427f,x+36,438f,x+40,434f,x+48,445f)}
                 txt(s,x+61f,442f,22f,ink,true);txt("›",x+250f,442f,26f,ink)
             }
-            txt(aviso.ifEmpty {"Flechas para moverte    ·    OK para elegir    ·    Atrás para salir"},48f,506f,16f,if(aviso.isEmpty())suave else oro)
+            txt(aviso.ifEmpty {"Flechas para moverte    ·    OK para elegir    ·    Atrás para cambiar perfil"},48f,506f,16f,if(aviso.isEmpty())suave else oro)
             return
         }
         if(pagina==REGLAS){editor?.let {panelReglas(it,nombres)};return}
-        txt("Nivel $nivel    ·    Práctica local",683f,55f,17f,suave)
-        val f=fichas.getJSONObject(id)
+        if(pagina!=PERFIL) txt(perfiles[nivel-1]+" · "+estado(),585f,55f,17f,suave)
+        if(pagina==PERFIL){
+
+            txt("¿Quién va a jugar?",48f,154f,38f,blanco,true)
+            txt("Cada perfil tiene su nivel y sus propios minutos.",48f,196f,20f,suave)
+            for(i in 0..2) boton(sel==i,48f+292*i,249f,280f,103f,perfiles[i]+" · Nivel "+(i+1),22f)
+            txt(aviso.ifEmpty {"OK para elegir · Sin conexión podés practicar sin sumar minutos"},48f,419f,18f,oro)
+            return
+        }
+        val f=remoto?.second ?: fichas.getJSONObject(id)
         when(pagina){
             RETOS->{
                 txt(if(app<0)"Elegí un desafío" else "Un reto para "+nombres[app],48f,135f,34f,blanco,true)
@@ -330,8 +409,8 @@ class Home : Activity() {
             RESPUESTA->{
                 txt("¡Muy bien!",48f,211f,46f,rgb("7DE3B9"),true)
                 txt(if(app==3)"Reto superado. El límite de YouTube aún está en prueba." else "Encontraste la respuesta correcta.",48f,260f,23f)
-                txt("Premio de práctica  ·  "+reglas.premioPara(tipo)+" min simulados",48f,298f,18f,suave)
-                boton(true,48f,321f,340f,63f,when(app){-1->if(tipo==6)"Leer otra fábula" else "Probar otro reto";3->"Volver al inicio";else->"Abrir "+nombres[app]})
+                txt(if(remoto==null) "Práctica local · Sin crédito ni apertura de apps" else "Confirmado · "+estado(),48f,298f,18f,suave)
+                boton(true,48f,321f,340f,63f,if(app>=0 && remoto==null) "Volver a perfiles" else when(app){-1->if(tipo==6)"Leer otra fábula" else "Probar otro reto";3->"Volver al inicio";else->"Abrir "+nombres[app]})
             }
             CLAVE->{
                 txt(if(prefs.contains("sal"))"Ingreso adulto" else if(inicial.isEmpty())"Creá tu PIN de adulto" else "Confirmá el PIN",48f,180f,31f,blanco,true)
