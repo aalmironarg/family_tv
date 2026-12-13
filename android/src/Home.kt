@@ -25,6 +25,20 @@ class Home : Activity() {
     val prefs by lazy { getSharedPreferences("familia", MODE_PRIVATE) }
     val disponibles=BooleanArray(5)
     val foco=Foco()
+    private var editor:EditorReglas?=null
+    private val reglas get()=Reglas.leer(prefs.getString("reglas.v1",null))
+    private fun procesar(accion:EditorReglas.Accion){
+        val e=editor ?: return
+        when(accion){
+            EditorReglas.Accion.SEGUIR -> vista.invalidate()
+            EditorReglas.Accion.SALIR -> {editor=null;ir(ADULTO,4)}
+            EditorReglas.Accion.GUARDAR -> {
+                prefs.edit().putString("reglas.v1",e.borrador.codificar()).apply()
+                editor=null
+                ir(ADULTO,4,"Reglas guardadas en esta TV")
+            }
+        }
+    }
     var pagina=INICIO
     var nivel=1
     var app=-1
@@ -72,7 +86,8 @@ class Home : Activity() {
     }
     override fun onPause(){
         escucha++;grabando=false;vista.removeCallbacks(ocio);vista.removeCallbacks(reloj)
-        if(pagina==CLAVE||pagina==ADULTO||(pagina==MICRO && !permisoEnCurso)){generacion++;ocupado=false;inicial="";clave="";pagina=INICIO;foco.pos=8;aviso=""}
+        if(pagina==REGLAS) editor=null
+        if(pagina==REGLAS||pagina==CLAVE||pagina==ADULTO||(pagina==MICRO && !permisoEnCurso)){generacion++;ocupado=false;inicial="";clave="";pagina=INICIO;foco.pos=8;aviso=""}
         super.onPause()
     }
     fun intento(i:Int):Intent?=packageManager.getLeanbackLaunchIntentForPackage(paquetes[i])?:packageManager.getLaunchIntentForPackage(paquetes[i])
@@ -90,6 +105,7 @@ class Home : Activity() {
     fun abrir(){
         val elegida=app
         if(elegida==3){inicio("YouTube sigue en modo de prueba. No se inició la reproducción.");return}
+        if(reglas.limites[elegida]==0){inicio("Acceso bloqueado en Family TV");return}
         val intent=intento(elegida)
         inicio()
         if(intent==null){aviso="Aplicación no disponible";return}
@@ -100,7 +116,8 @@ class Home : Activity() {
         when(pagina){
             INICIO->{previo=i;app=-1
                 when(i){
-                    in 0..4 -> if(!disponibles[i]) inicio("Esta aplicación no está disponible") else { app=i;ir(RETOS) }
+                    in 0..4 -> if(reglas.limites[i]==0) inicio("Acceso bloqueado en Family TV")
+                    else if(!disponibles[i]) inicio("Esta aplicación no está disponible") else { app=i;ir(RETOS) }
                     5 -> ir(RETOS)
                     6 -> nuevo(6)
                     7 -> { manosLibres=false;ir(GALERIA) }
@@ -116,7 +133,8 @@ class Home : Activity() {
             RESPUESTA -> if(app>=0) abrir() else nuevo(tipo)
             GALERIA -> inicio()
             CLAVE -> tecla(i)
-            ADULTO -> if(i==3) ir(MICRO) else {nivel=i+1;prefs.edit().putInt("nivel",nivel).apply();inicio("Nivel $nivel seleccionado")}
+            REGLAS -> editor?.let { procesar(it.aceptar()) }
+            ADULTO -> if(i==4){editor=EditorReglas(reglas);ir(REGLAS)} else if(i==3) ir(MICRO) else {nivel=i+1;prefs.edit().putInt("nivel",nivel).apply();inicio("Nivel $nivel seleccionado")}
             MICRO -> if(!grabando) probar()
         }
     }
@@ -124,6 +142,7 @@ class Home : Activity() {
     override fun onBackPressed(){
         when(pagina){
             INICIO -> finish()
+            REGLAS -> editor?.let { procesar(it.atras()) }
             MICRO -> {escucha++;grabando=false;ir(ADULTO,3)}
             PREGUNTA -> if(tipo==6)ir(LECTURA) else ir(RETOS,tipo)
             else -> {generacion++;ocupado=false;inicio()}
@@ -136,6 +155,9 @@ class Home : Activity() {
         if(ocupado)return true
         reiniciarEspera()
         if(manosLibres && pagina==GALERIA){inicio();return true}
+        if(pagina==REGLAS && (x!=0 || y!=0)){
+            editor?.mover(x,y);vista.invalidate();return true
+        }
         if(x!=0||y!=0){foco.mover(pagina,x,y);if(pagina==INICIO)aviso="";vista.invalidate()}
         else if(e.repeatCount==0){ if(ok) aceptar() else tecla(if(k==7)10 else k-8) }
         return true
@@ -254,6 +276,7 @@ class Home : Activity() {
             txt(aviso.ifEmpty {"Flechas para moverte    ·    OK para elegir    ·    Atrás para salir"},48f,506f,16f,if(aviso.isEmpty())suave else oro)
             return
         }
+        if(pagina==REGLAS){editor?.let {panelReglas(it,nombres)};return}
         txt("Nivel $nivel    ·    Práctica local",683f,55f,17f,suave)
         val f=fichas.getJSONObject(id)
         when(pagina){
@@ -278,11 +301,12 @@ class Home : Activity() {
             RESPUESTA->{
                 txt("¡Muy bien!",48f,211f,46f,rgb("7DE3B9"),true)
                 txt(if(app==3)"Reto superado. El límite de YouTube aún está en prueba." else "Encontraste la respuesta correcta.",48f,260f,23f)
+                txt("Premio de práctica  ·  "+reglas.premioPara(tipo)+" min simulados",48f,298f,18f,suave)
                 boton(true,48f,321f,340f,63f,when(app){-1->if(tipo==6)"Leer otra fábula" else "Probar otro reto";3->"Volver al inicio";else->"Abrir "+nombres[app]})
             }
             CLAVE->{
                 txt(if(prefs.contains("sal"))"Ingreso adulto" else if(inicial.isEmpty())"Creá tu PIN de adulto" else "Confirmá el PIN",48f,180f,31f,blanco,true)
-                txt("Protege el nivel y la prueba de audio.",48f,218f,19f,suave)
+                txt("Protege las reglas, el nivel y el audio.",48f,218f,19f,suave)
                 txt("●  ".repeat(clave.length)+"○  ".repeat(6-clave.length),48f,287f,27f,oro)
                 texto(aviso.ifEmpty {"Ingresá seis cifras y elegí OK."},48f,341f,415f,100f,19f,suave)
                 val keys=listOf("1","2","3","4","5","6","7","8","9","Borrar","0","OK")
@@ -292,7 +316,9 @@ class Home : Activity() {
                 txt("Configuración de adultos",48f,152f,32f,blanco,true)
                 txt("Elegí la dificultad de los retos y las lecturas",48f,204f,20f,suave)
                 for(i in 0..2)boton(sel==i,48f+i*292,239f,280f,71f,"Nivel "+(i+1))
-                boton(sel==3,48f,345f,864f,70f,"Probar entrada de audio")
+                boton(sel==3,48f,324f,864f,56f,"Probar entrada de audio")
+                boton(sel==4,48f,393f,864f,56f,"Reglas de tiempo")
+                txt(aviso,48f,477f,18f,rgb("7DE3B9"),true)
             }
             MICRO->{
                 txt("Prueba de micrófono",48f,162f,34f,blanco,true)

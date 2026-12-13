@@ -33,3 +33,10 @@ La integración de laboratorio no aplica un bloqueo efectivo de YouTube ni despl
 ## Hito 3 · APK de práctica 0.3.0
 
 La rama codex/android-tv incorpora el [piloto independiente](android/README.md), con 195 desafíos y seis lecturas. Se verificaron compilación, firma V3, contenido y navegación lógica de 37 posiciones. Las 12 pruebas de los motores y los 600 registros pasaron. No se instaló ni se abrió la APK en un dispositivo. El PIN cubre únicamente los ajustes del piloto. La galería es interna. El audio mide nivel, sin transcripción. Quedan pendientes probar la TV, evaluar la legibilidad a distancia, autenticar y conectar el backend y verificar el control parental real.
+
+
+## Hito 4 · Reglas de tiempo en el piloto 0.4.0
+
+La 0.3.0 se instaló y abrió en la Xiaomi como aplicación independiente. La 0.4.0 agrega un editor protegido por el PIN existente con cinco límites, cinco premios, modo de acumulación, aviso, acción de fin y simulación interactiva. Los cambios se guardan localmente con confirmación explícita y se puede cancelar. Se impide iniciar una app con tope cero desde el piloto. YouTube mantiene su simulación y un máximo compartido de 60 minutos.
+
+Se verificaron la compilación Android, la firma V3, las 201 fichas y los recorridos en JVM del editor, los 38 focos previos y de Adultos, el PIN sintético, los rangos y la persistencia por serialización. Pasaron las 12 pruebas educativas y los controles de los 600 registros. Falta validar visualmente el panel con el control, conectar la política al saldo de la VM con autenticación y poder medir y detener sesiones de otras apps. El simulador no acredita tiempo ni interrumpe reproducciones.
