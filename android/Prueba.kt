@@ -1,6 +1,14 @@
 import ar.familytv.piloto.*
 
 fun main(){
+    check(Panel.rutas.indices.filter(Panel::conTiempo)==listOf(0,3))
+    check(Panel.retorno(0)==".PanelNetflix")
+    check(Panel.retorno(3)==".PanelYouTube")
+    check(runCatching { Panel.retorno(2) }.isFailure)
+    val fin=1000L+300000L
+    check(Panel.restante(fin,1000L)==300000L)
+    check(Panel.restante(fin,fin-1)==1L)
+    check(Panel.restante(fin,fin)==0L && Panel.restante(fin,fin+1)==0L)
     probarReglas()
     for((i,ruta) in Panel.rutas.withIndex()) check(Panel.destino("ar.familytv.piloto.Panel"+ruta)==i)
     for(x in listOf(null,"ar.familytv.piloto.Home","otra.PanelNetflix","ar.familytv.piloto.PanelAdultos")) check(Panel.destino(x)==-1)

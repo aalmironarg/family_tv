@@ -88,25 +88,29 @@ class Home : Activity() {
     }
     private val identidad by lazy { Identidad(applicationContext) }
     private var solicitud:UUID?=null
-    private fun youtube(){
+    private fun abrirConTiempo(i:Int){
         val api=servidor ?: return
         val control=Tiempo.activo
-        val destino=intento(3)
-        if(control==null || destino==null){
-            inicio("Se requiere activar Family TV · Tiempo de YouTube en Accesibilidad")
+        val destino=intento(i)
+        if(destino==null || destino.component?.packageName!=paquetes[i]){
+            inicio("Aplicación no disponible")
+            return
+        }
+        if(control==null){
+            inicio("Activá Family TV · Tiempo de video en Accesibilidad")
             return
         }
         val id=solicitud ?: UUID.randomUUID().also {solicitud=it}
         val desde=android.os.SystemClock.elapsedRealtime()
         consultar({api.iniciar(id)},{inicio("Sin autorización. Revisá la conexión, la sesión o el saldo.")}) { ms ->
             try {
-                check(control===Tiempo.activo)
-                control.vigilar(api,id,desde+ms)
+                check(control===Tiempo.activo && app==i && ms>0)
+                control.vigilar(api,id,desde+ms,i,paquetes[i])
                 startActivity(destino)
             }catch(e:Exception){
                 control.terminar(false)
                 Thread {runCatching {api.cerrar(id)}}.start()
-                inicio("No se pudo abrir YouTube")
+                inicio("No se pudo abrir "+nombres[i])
             }
         }
     }
@@ -226,7 +230,7 @@ class Home : Activity() {
         if(remoto==null){perfilesInicio();return}
         val elegida=app
         if(reglas.limites[elegida]==0){inicio("Acceso bloqueado en Family TV");return}
-        if(elegida==3){youtube();return}
+        if(Panel.conTiempo(elegida)){abrirConTiempo(elegida);return}
         val intent=intento(elegida)
         inicio()
         if(intent==null){aviso="Aplicación no disponible";return}
@@ -386,7 +390,7 @@ class Home : Activity() {
                     4 -> {circulo(cx-44,274f,17f,rgb("F81430"));circulo(cx-44,274f,12f,blanco);circulo(cx-44,274f,11f,rgb("F81430"));forma(blanco,cx-47,268f,cx-47,280f,cx-38,274f);txt("Music",cx+13,282f,23f,blanco,true,true)}
                 }
                 if(!disponibles[i]){rect(x,y,w,h,0x7f07122b);txt("No disponible",cx,y+h+19,14f,suave,false,true)}
-                else if(i==3)txt("Con tiempo",cx,y+h+19,14f,suave,false,true)
+                else if(Panel.conTiempo(i))txt("Con tiempo",cx,y+h+19,14f,suave,false,true)
             }
             txt("PARA EXPLORAR",48f,387f,15f,suave,true)
             listOf("Retos","Lecturas","Galería").forEachIndexed { j,s ->
@@ -415,7 +419,7 @@ class Home : Activity() {
         when(pagina){
             RETOS->{
                 txt(if(app<0)"Elegí un desafío" else "Un reto para "+nombres[app],48f,135f,34f,blanco,true)
-                txt(if(app==3)"El tiempo incluye pausas y menús. Requiere el servicio de tiempo." else "Elegí una categoría. Si te equivocás, te damos una pista.",48f,172f,18f,suave)
+                txt(if(Panel.conTiempo(app))"El tiempo incluye pausas y menús. Requiere el servicio de tiempo." else "Elegí una categoría. Si te equivocás, te damos una pista.",48f,172f,18f,suave)
                 for(i in 0..5) boton(sel==i,48f+i%3*292,196f+i/3*91,280f,79f,nombresReto[i],22f)
                 boton(sel==6,48f,378f,864f,73f,"Lectura y comprensión",22f)
             }
@@ -434,7 +438,7 @@ class Home : Activity() {
             }
             RESPUESTA->{
                 txt("¡Muy bien!",48f,211f,46f,rgb("7DE3B9"),true)
-                txt(if(app==3)"Tu sesión incluye pausas y menús de YouTube." else "Encontraste la respuesta correcta.",48f,260f,23f)
+                txt(if(Panel.conTiempo(app))"Tu sesión incluye pausas y menús." else "Encontraste la respuesta correcta.",48f,260f,23f)
                 txt(if(remoto==null) "Práctica local · Sin crédito ni apertura de apps" else "Confirmado · "+estado(),48f,298f,18f,suave)
                 boton(true,48f,321f,340f,63f,if(app>=0 && remoto==null) "Volver a perfiles" else when(app){-1->if(tipo==6)"Leer otra fábula" else "Probar otro reto";3->"Abrir YouTube";else->"Abrir "+nombres[app]})
             }

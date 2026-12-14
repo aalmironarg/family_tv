@@ -60,3 +60,8 @@ Se compiló y verificó la APK con 213 actividades, 18 lecturas en total y 12 nu
 ## 0.7.1 · Servicio instalado
 
 Se instaló la actualización firmada en la Xiaomi, se desplegó familytv-api con reinicio automático en Portainer y se registró la huella de la TV. API sin credencial respondió 401, healthcheck healthy. Se conservaron dos perfiles con 300 segundos cada uno y se verificó desde la TV el saldo de Luna por HTTPS sin adb reverse. La ubicación de los datos de esta instalación se describe en docs/PILOTO_07.md. Falta confirmar el servicio de tiempo y comprobar el retorno en la TV. PIN pendiente.
+
+## 0.7.2 · Control de Netflix desde Family TV
+En 0.7.1 Netflix se abría después del acierto sin iniciar sesión. Ahora Netflix y YouTube solicitan el saldo acumulado del perfil por la misma ruta de sesión (/youtube). El tope de créditos sigue siendo familiar. La cuenta comienza al autorizar y abarca menús y pausas. Sin servicio de Accesibilidad o sin autorización se impide la apertura desde Family TV.
+
+Prueba pendiente en Xiaomi con Family TV · Tiempo de video activo. Verificar con saldo inicial cero que un acierto permita 300 s, vuelva a PanelNetflix y deje saldo cero. Probar salida anticipada y reingreso. El botón físico, las apps originales y otros accesos externos siguen fuera de control. No se modificaron el PIN ni el servidor.

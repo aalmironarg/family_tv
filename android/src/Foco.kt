@@ -41,6 +41,12 @@ class Foco {
 }
 
 object Panel {
+    fun conTiempo(i:Int) = i==0 || i==3
+    fun retorno(i:Int):String {
+        require(conTiempo(i))
+        return ".Panel"+rutas[i]
+    }
+    fun restante(fin:Long, ahora:Long) = (fin-ahora).coerceAtLeast(0)
     val rutas=listOf("Netflix","Disney","Spotify","YouTube","Music","Retos","Lecturas")
     fun destino(nombre:String?):Int = rutas.indexOfFirst { nombre=="ar.familytv.piloto.Panel"+it }
 }
