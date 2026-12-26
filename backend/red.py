@@ -25,14 +25,29 @@ def proteger(app, archivo):
 
 
 def main():
+    import threading
+    from backend.panel import crear
     carpeta = Path('resultados/red')
     with base_piloto() as dsn:
-        migrar(dsn)
         archivo = carpeta/'premios.json'
-        app = proteger(crear_app(dsn, premios=familia.cargar(archivo if archivo.exists() else None)), carpeta/'tv.sha256')
-        uvicorn.run(app, host='0.0.0.0', port=18762, proxy_headers=False, access_log=False,
-                    ssl_keyfile=str(carpeta/'servidor.key'), ssl_certfile=str(carpeta/'servidor.crt'))
-
+        premios=familia.cargar(archivo if archivo.exists() else None)
+        app=proteger(crear_app(dsn,premios=premios),carpeta/'tv.sha256')
+        opciones=dict(host='0.0.0.0',proxy_headers=False,access_log=False,
+                      ssl_keyfile=str(carpeta/'servidor.key'),ssl_certfile=str(carpeta/'servidor.crt'))
+        admin=carpeta/'admin.sha256'
+        if not admin.exists():
+            return uvicorn.run(app,port=18762,**opciones)
+        huella=admin.read_text().strip()
+        if not re.fullmatch('[0-9a-f]{64}',huella):
+            raise ValueError('Huella inválida')
+        panel=uvicorn.Server(uvicorn.Config(crear(dsn,huella,premios),port=18763,**opciones))
+        hilo=threading.Thread(target=panel.run,daemon=True)
+        hilo.start()
+        try:
+            uvicorn.run(app,port=18762,**opciones)
+        finally:
+            panel.should_exit=True
+            hilo.join(5)
 
 if __name__ == '__main__':
     main()

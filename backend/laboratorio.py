@@ -68,6 +68,14 @@ def _postgres(raiz, stack):
     subprocess.run([*pg, '-l', raiz / 'postgres.log', '-o', f"-h '' -k {raiz}", 'start'], check=True)
     stack.callback(subprocess.run, [*pg, 'stop', '-m', 'fast'], check=True)
     dsn = f'host={raiz} user=pruebas dbname=postgres'
+    if raiz.name=='pg-piloto' and not (raiz/'pre-panel.dump').exists():
+        with psycopg.connect(dsn) as db:
+            anterior=db.execute("SELECT to_regclass('public.perfiles') IS NOT NULL").fetchone()[0]
+        if anterior:
+            temporal=raiz/'pre-panel.tmp'
+            subprocess.run([binarios/'pg_dump','-Fc','-f',temporal,dsn],check=True)
+            subprocess.run([binarios/'pg_restore','-l',temporal],stdout=subprocess.DEVNULL,check=True)
+            temporal.rename(raiz/'pre-panel.dump')
     migrar(dsn)
     with psycopg.connect(dsn) as db:
         assert db.execute('SHOW listen_addresses').fetchone()[0] == ''

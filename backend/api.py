@@ -92,6 +92,7 @@ def migrar(dsn):
     with psycopg.connect(dsn) as db:
         db.execute(Path(__file__).with_name('001_inicial.sql').read_text('utf8'))
         db.execute(Path(__file__).with_name('002_familia.sql').read_text('utf8'))
+        db.execute(Path(__file__).with_name('003_panel.sql').read_text('utf8'))
 
 
 def cerrar(db, sesion, ahora):
@@ -172,7 +173,7 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None, premios=None):
                 publica = reto.publica()
             clave = uuid4()
             db.execute('INSERT INTO retos(id,perfil,dia,letra,pista,premio) VALUES (%s,%s,%s,%s,%s,%s)',
-                       (clave, perfil, ahora.date(), letra, pista, premios[familia.TIPOS[pedido.tipo]]*60 if familiar else premio))
+                       (clave, perfil, ahora.date(), letra, pista, familia.reglas(db,premios)["premios"][familia.TIPOS[pedido.tipo]]*60 if familiar else premio))
             return {'reto': clave, 'ficha': publica}
 
     @app.post('/perfiles/{perfil}/retos/{reto}/responder')
@@ -193,7 +194,7 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None, premios=None):
             credito = min(r['premio'], dia['limite'] - dia['ganado'])
             if familiar:
                 ganado,uso=cuenta(db,perfil,ahora,_activa)
-                credito=max(0,min(credito,3600-ganado+uso,familia.topes(ahora)[0]-ganado))
+                credito=max(0,min(credito,3600-ganado+uso,familia.topes(ahora,familia.reglas(db,premios)["horas"])[0]-ganado))
             db.execute('UPDATE dias SET ganado=ganado+%s WHERE dia=%s', (credito, r['dia']))
             db.execute('UPDATE retos SET resuelto=%s,credito=%s WHERE id=%s', (ahora, credito, reto))
             return {'correcta': True, 'pista': None, 'credito_s': credito}
@@ -203,7 +204,7 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None, premios=None):
         with turno(perfil) as (db, ahora, _, activa):
             d = db.execute('SELECT * FROM dias WHERE dia=%s', (ahora.date(),)).fetchone()
             ganado, uso = cuenta(db, perfil, ahora, activa)
-            return {'dia': d['dia'], 'limite_s': familia.topes(ahora)[0] if familiar else d['limite'], 'ganado_s': ganado,
+            return {'dia': d['dia'], 'limite_s': familia.topes(ahora,familia.reglas(db,premios)["horas"])[0] if familiar else d['limite'], 'ganado_s': ganado,
                     'usado_s': uso, 'disponible_s': max(0, ganado - uso), 'en_uso': bool(activa)}
 
     @app.post('/perfiles/{perfil}/youtube')
@@ -218,7 +219,7 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None, premios=None):
             if activa:
                 raise HTTPException(409, 'Ya hay una sesión en curso')
             ganado, uso = cuenta(db, perfil, ahora, activa)
-            resto = familia.disponible(db,perfil,ahora,datos.app,ganado,uso) if familiar else ganado - uso
+            resto = familia.disponible(db,perfil,ahora,datos.app,ganado,uso,familia.reglas(db,premios)["horas"]) if familiar else ganado - uso
             if resto <= 0:
                 raise HTTPException(403, 'Saldo agotado')
             corte = datetime.combine(ahora.date() + timedelta(days=1), time.min, ZONA)
