@@ -49,8 +49,8 @@ class Servidor(val perfil:UUID, val nivel:Int, private val tv:Identidad) {
         val r=pedir("POST","/retos/$id/responder",JSONObject().put("opcion","ABC"[opcion].toString()))
         return if(r.getBoolean("correcta")) null to saldo() else r.getString("pista") to 0
     }
-    fun iniciar(solicitud:UUID):Long {
-        val r=pedir("POST","/youtube",JSONObject().put("solicitud",solicitud.toString()))
+    fun iniciar(solicitud:UUID, app:String):Long {
+        val r=pedir("POST","/youtube",JSONObject().put("solicitud",solicitud.toString()).put("app",app))
         check(r.getString("sesion")==solicitud.toString())
         return r.getLong("restante_ms").also {require(it in 1L..3600000L)}
     }

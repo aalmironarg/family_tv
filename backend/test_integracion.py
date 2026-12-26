@@ -54,6 +54,42 @@ class Integracion(unittest.TestCase):
     def iniciar(self, ruta=None, clave=None):
         return self.c.post((ruta or self.a) + '/youtube', json={'solicitud': clave or str(uuid4())})
 
+
+    def test_bilingue(self):
+        from backend.familia import PREMIOS
+        self.reiniciar(premios=dict(PREMIOS,writing=12))
+        for tipo, segundos in [('reading',600),('writing',720),('reparto',600)]:
+            url,letra=self.reto(tipo=tipo)
+            self.assertEqual(self.c.post(url,json={'opcion':letra}).json()['credito_s'],segundos)
+        self.assertEqual(self.saldo()['disponible_s'],1920)
+
+    def test_horario(self):
+        from backend.familia import PREMIOS
+        self.reiniciar(premios=PREMIOS)
+        self.ahora=self.ahora.replace(hour=8)
+        self.ganar()
+        self.assertEqual(self.iniciar().status_code,403)
+        self.ahora=self.ahora.replace(hour=21,minute=59,second=0)
+        datos={'solicitud':str(uuid4()),'app':'com.netflix.ninja'}
+        r=self.c.post(self.a+'/youtube',json=datos)
+        self.assertEqual(r.json()['restante_ms'],60000)
+        datos['app']='com.disney.disneyplus'
+        self.assertEqual(self.c.post(self.a+'/youtube',json=datos).status_code,409)
+
+    def test_youtube_familiar(self):
+        from backend.familia import PREMIOS
+        from datetime import timedelta
+        self.reiniciar(premios=dict(PREMIOS,logica=60))
+        for perfil in (self.a,self.b):
+            self.assertEqual(self.ganar(perfil),3600)
+        self.assertEqual(self.iniciar(self.a).json()['restante_ms'],2700000)
+        self.ahora+=timedelta(minutes=45)
+        self.assertEqual(self.iniciar(self.b).json()['restante_ms'],900000)
+        self.ahora+=timedelta(minutes=15)
+        self.assertEqual(self.iniciar(self.b).status_code,403)
+        r=self.c.post(self.b+'/youtube',json={'solicitud':str(uuid4()),'app':'com.disney.disneyplus'})
+        self.assertEqual(r.json()['restante_ms'],2700000)
+
     def test_privacidad_y_errores(self):
         for tipo in ['serie', 'reparto', 'cambios']:
             url, letra = self.reto(tipo=tipo)

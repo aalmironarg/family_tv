@@ -26,11 +26,7 @@ class Foco {
                 pos < 5 -> (pos+x).coerceIn(0,4)
                 else -> (pos+x).coerceIn(5,7)
             }
-            Pagina.RETOS -> when {
-                pos==6 -> if(y<0) 4 else 6
-                pos>=3 && y>0 -> 6
-                else -> (pos/3+y).coerceIn(0,1)*3+(pos%3+x).coerceIn(0,2)
-            }
+            Pagina.RETOS -> (pos/3+y).coerceIn(0,2)*3+(pos%3+x).coerceIn(0,2)
             Pagina.CLAVE -> (pos/3+y).coerceIn(0,3)*3+(pos%3+x).coerceIn(0,2)
             Pagina.PERFIL, Pagina.PREGUNTA -> (pos+x+y).coerceIn(0,2)
             Pagina.GALERIA -> (pos+x+y+3)%3
@@ -41,7 +37,7 @@ class Foco {
 }
 
 object Panel {
-    fun conTiempo(i:Int) = i==0 || i==3
+    fun conTiempo(i:Int) = i==0 || i==1 || i==3
     fun retorno(i:Int):String {
         require(conTiempo(i))
         return ".Panel"+rutas[i]

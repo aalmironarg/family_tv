@@ -13,7 +13,8 @@ from pydantic import BaseModel, ConfigDict, Field
 import psycopg
 from psycopg.rows import dict_row
 
-from familytv import logica, motor
+from familytv import logica, motor, ingles
+from backend import familia
 
 ZONA = ZoneInfo('America/Argentina/Cordoba')
 
@@ -27,7 +28,7 @@ class Perfil(Entrada):
 
 
 class Pedido(Entrada):
-    tipo: Literal['serie', 'reparto', 'cambios', 'orden', 'calendario', 'adivinanza', 'lectura']
+    tipo: Literal['serie', 'reparto', 'cambios', 'orden', 'calendario', 'adivinanza', 'lectura', 'reading', 'writing']
 
 
 class Respuesta(Entrada):
@@ -36,6 +37,7 @@ class Respuesta(Entrada):
 
 class Inicio(Entrada):
     solicitud: UUID
+    app: Literal['com.netflix.ninja','com.disney.disneyplus','com.google.android.youtube.tv'] = familia.YT
 
 
 class Alta(Entrada):
@@ -89,6 +91,7 @@ class Cierre(Entrada):
 def migrar(dsn):
     with psycopg.connect(dsn) as db:
         db.execute(Path(__file__).with_name('001_inicial.sql').read_text('utf8'))
+        db.execute(Path(__file__).with_name('002_familia.sql').read_text('utf8'))
 
 
 def cerrar(db, sesion, ahora):
@@ -99,9 +102,10 @@ def cerrar(db, sesion, ahora):
     return fin
 
 
-def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
+def crear_app(dsn, *, premio=300, limite=3600, reloj=None, premios=None):
     if type(premio) is not int or type(limite) is not int or not 1 <= premio <= limite <= 3600:
         raise ValueError('Premio y límite inválidos, expresados en segundos')
+    familiar = premios is not None
     app = FastAPI(title='Family TV · laboratorio', version='0.1.0')
 
     @contextmanager
@@ -116,6 +120,8 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
             dia = ahora.date()
             db.execute('INSERT INTO dias(dia,limite) VALUES (%s,%s) ON CONFLICT DO NOTHING',
                        (dia, limite))
+            if familiar:
+                db.execute("UPDATE dias SET limite=16200 WHERE dia=%s AND limite<16200",(dia,))
             activa = db.execute('SELECT * FROM sesiones WHERE fin IS NULL ORDER BY dia DESC LIMIT 1').fetchone()
             if activa and activa['vence'] <= ahora:
                 cerrar(db, activa, ahora)
@@ -158,7 +164,7 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
                 publica = dict(tipo='lectura', nivel=nivel, titulo=f['titulo'], texto=f['texto'],
                                consigna=f['pregunta'], opciones=dict(zip('ABC', f['opciones'])))
             else:
-                fuente = motor if pedido.tipo in ('serie', 'reparto', 'cambios') else logica
+                fuente = ingles if pedido.tipo in ("reading","writing") else motor if pedido.tipo in ('serie', 'reparto', 'cambios') else logica
                 reto = fuente.generar(pedido.tipo, nivel, randbits(64))
                 correcciones = {k: reto.corregir(k) for k in 'ABC'}
                 letra, = [k for k, v in correcciones.items() if v['correcta']]
@@ -166,7 +172,7 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
                 publica = reto.publica()
             clave = uuid4()
             db.execute('INSERT INTO retos(id,perfil,dia,letra,pista,premio) VALUES (%s,%s,%s,%s,%s,%s)',
-                       (clave, perfil, ahora.date(), letra, pista, premio))
+                       (clave, perfil, ahora.date(), letra, pista, premios[familia.TIPOS[pedido.tipo]]*60 if familiar else premio))
             return {'reto': clave, 'ficha': publica}
 
     @app.post('/perfiles/{perfil}/retos/{reto}/responder')
@@ -185,6 +191,9 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
                 return {'correcta': False, 'pista': r['pista'], 'credito_s': 0}
             dia = db.execute('SELECT * FROM dias WHERE dia=%s', (r['dia'],)).fetchone()
             credito = min(r['premio'], dia['limite'] - dia['ganado'])
+            if familiar:
+                ganado,uso=cuenta(db,perfil,ahora,_activa)
+                credito=max(0,min(credito,3600-ganado+uso,familia.topes(ahora)[0]-ganado))
             db.execute('UPDATE dias SET ganado=ganado+%s WHERE dia=%s', (credito, r['dia']))
             db.execute('UPDATE retos SET resuelto=%s,credito=%s WHERE id=%s', (ahora, credito, reto))
             return {'correcta': True, 'pista': None, 'credito_s': credito}
@@ -194,7 +203,7 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
         with turno(perfil) as (db, ahora, _, activa):
             d = db.execute('SELECT * FROM dias WHERE dia=%s', (ahora.date(),)).fetchone()
             ganado, uso = cuenta(db, perfil, ahora, activa)
-            return {'dia': d['dia'], 'limite_s': d['limite'], 'ganado_s': ganado,
+            return {'dia': d['dia'], 'limite_s': familia.topes(ahora)[0] if familiar else d['limite'], 'ganado_s': ganado,
                     'usado_s': uso, 'disponible_s': max(0, ganado - uso), 'en_uso': bool(activa)}
 
     @app.post('/perfiles/{perfil}/youtube')
@@ -202,20 +211,20 @@ def crear_app(dsn, *, premio=300, limite=3600, reloj=None):
         with turno(perfil) as (db, ahora, _, activa):
             previa = db.execute('SELECT * FROM sesiones WHERE id=%s', (datos.solicitud,)).fetchone()
             if previa:
-                if previa['perfil'] != perfil or previa['fin'] is not None:
+                if previa['app'] != datos.app or previa['perfil'] != perfil or previa['fin'] is not None:
                     raise HTTPException(409, 'Solicitud ya utilizada')
                 return {'sesion': previa['id'], 'vence': previa['vence'].astimezone(ZONA),
                         'restante_ms': int((previa['vence']-ahora).total_seconds()*1000)}
             if activa:
                 raise HTTPException(409, 'Ya hay una sesión en curso')
             ganado, uso = cuenta(db, perfil, ahora, activa)
-            resto = ganado - uso
+            resto = familia.disponible(db,perfil,ahora,datos.app,ganado,uso) if familiar else ganado - uso
             if resto <= 0:
                 raise HTTPException(403, 'Saldo agotado')
             corte = datetime.combine(ahora.date() + timedelta(days=1), time.min, ZONA)
             vence = min(corte, ahora + timedelta(seconds=resto))
-            db.execute('INSERT INTO sesiones(id,perfil,dia,inicio,vence) VALUES (%s,%s,%s,%s,%s)',
-                       (datos.solicitud, perfil, ahora.date(), ahora, vence))
+            db.execute('INSERT INTO sesiones(id,perfil,dia,inicio,vence,app) VALUES (%s,%s,%s,%s,%s,%s)',
+                       (datos.solicitud, perfil, ahora.date(), ahora, vence, datos.app))
             return {'sesion': datos.solicitud, 'vence': vence, 'restante_ms': int((vence-ahora).total_seconds()*1000)}
 
     @app.post('/perfiles/{perfil}/youtube/{sesion}/cerrar')

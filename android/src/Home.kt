@@ -20,8 +20,8 @@ import ar.familytv.piloto.Pagina.*
 class Home : Activity() {
     val paquetes=listOf("com.netflix.ninja","com.disney.disneyplus","com.spotify.tv.android","com.google.android.youtube.tv","com.google.android.youtube.tvmusic")
     val nombres=listOf("Netflix","Disney+","Spotify","YouTube","YouTube Music")
-    val tipos=listOf("cambios","serie","reparto","orden","calendario","adivinanza","lectura")
-    val nombresReto=listOf("Sumas y restas","Series","Repartos","Orden","Calendario","Adivinanzas","Lectura")
+    val tipos=listOf("cambios","serie","reparto","orden","calendario","adivinanza","lectura","reading","writing")
+    val nombresReto=listOf("Sumas y restas","Series","Repartos","Orden","Calendario","Adivinanzas","Lectura","Reading","Writing")
     val prefs by lazy { getSharedPreferences("familia", MODE_PRIVATE) }
     val disponibles=BooleanArray(5)
     val foco=Foco()
@@ -102,7 +102,7 @@ class Home : Activity() {
         }
         val id=solicitud ?: UUID.randomUUID().also {solicitud=it}
         val desde=android.os.SystemClock.elapsedRealtime()
-        consultar({api.iniciar(id)},{inicio("Sin autorización. Revisá la conexión, la sesión o el saldo.")}) { ms ->
+        consultar({api.iniciar(id,paquetes[i])},{inicio("Sin autorización. Revisá la conexión, la sesión o el saldo.")}) { ms ->
             try {
                 check(control===Tiempo.activo && app==i && ms>0)
                 control.vigilar(api,id,desde+ms,i,paquetes[i])
@@ -222,12 +222,13 @@ class Home : Activity() {
             }
             return
         }
+        if(t>=7){inicio("Inglés requiere conexión al servidor familiar");return}
         val candidatos=(0 until fichas.length()).filter { val f=fichas.getJSONObject(it); f.getInt("nivel")==nivel && f.getString("tipo")==tipos[t] }
         id=candidatos.filter { it!=id }.ifEmpty { candidatos }.random()
         ir(if(t==6) LECTURA else PREGUNTA)
     }
     fun abrir(){
-        if(remoto==null){perfilesInicio();return}
+        if(Panel.conTiempo(app) && servidor==null){perfilesInicio();return}
         val elegida=app
         if(reglas.limites[elegida]==0){inicio("Acceso bloqueado en Family TV");return}
         if(Panel.conTiempo(elegida)){abrirConTiempo(elegida);return}
@@ -242,8 +243,8 @@ class Home : Activity() {
             INICIO->{previo=i;app=-1
                 when(i){
                     in 0..4 -> if(reglas.limites[i]==0) inicio("Acceso bloqueado en Family TV")
-                    else if(!disponibles[i]) inicio("Esta aplicación no está disponible") else { app=i;ir(RETOS) }
-                    5 -> ir(RETOS)
+                    else if(!disponibles[i]) inicio("Esta aplicación no está disponible") else { app=i;if(!Panel.conTiempo(i) || (servidor!=null && saldo>0)) abrir() else ir(RETOS,if(nivel==3) 7 else 0) }
+                    5 -> ir(RETOS,if(nivel==3) 7 else 0)
                     6 -> nuevo(6)
                     7 -> { manosLibres=false;ir(GALERIA) }
                     8 -> ir(CLAVE,4)
@@ -411,7 +412,7 @@ class Home : Activity() {
             txt("Vinculación · "+identidad.huella,48f,472f,12f,suave)
             txt("¿Quién va a jugar?",48f,154f,38f,blanco,true)
             txt("Cada perfil tiene su nivel y sus propios minutos.",48f,196f,20f,suave)
-            for(i in 0..2) boton(sel==i,48f+292*i,249f,280f,103f,perfiles[i]+" · Nivel "+(i+1),22f)
+            for(i in 0..2) boton(sel==i,48f+292*i,249f,280f,103f,perfiles[i]+" · "+listOf("7 años","6.º grado","3.º sec.")[i],20f)
             txt(aviso.ifEmpty {"OK para elegir · Sin conexión podés practicar sin sumar minutos"},48f,419f,18f,oro)
             return
         }
@@ -420,8 +421,8 @@ class Home : Activity() {
             RETOS->{
                 txt(if(app<0)"Elegí un desafío" else "Un reto para "+nombres[app],48f,135f,34f,blanco,true)
                 txt(if(Panel.conTiempo(app))"El tiempo incluye pausas y menús. Requiere el servicio de tiempo." else "Elegí una categoría. Si te equivocás, te damos una pista.",48f,172f,18f,suave)
-                for(i in 0..5) boton(sel==i,48f+i%3*292,196f+i/3*91,280f,79f,nombresReto[i],22f)
-                boton(sel==6,48f,378f,864f,73f,"Lectura y comprensión",22f)
+                for(i in 0..8) boton(sel==i,48f+i%3*292,196f+i/3*86,280f,74f,nombresReto[i],22f)
+
             }
             LECTURA->{
                 txt("FÁBULAS DE ESOPO     /     VERSIÓN LIBRE",48f,111f,16f,oro,true)

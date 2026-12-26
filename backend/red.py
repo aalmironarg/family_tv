@@ -6,7 +6,8 @@ import re
 import uvicorn
 from fastapi import Request
 from fastapi.responses import JSONResponse
-from backend.api import crear_app
+from backend.api import crear_app, migrar
+from backend import familia
 from backend.laboratorio import base_piloto
 
 
@@ -26,7 +27,9 @@ def proteger(app, archivo):
 def main():
     carpeta = Path('resultados/red')
     with base_piloto() as dsn:
-        app = proteger(crear_app(dsn), carpeta/'tv.sha256')
+        migrar(dsn)
+        archivo = carpeta/'premios.json'
+        app = proteger(crear_app(dsn, premios=familia.cargar(archivo if archivo.exists() else None)), carpeta/'tv.sha256')
         uvicorn.run(app, host='0.0.0.0', port=18762, proxy_headers=False, access_log=False,
                     ssl_keyfile=str(carpeta/'servidor.key'), ssl_certfile=str(carpeta/'servidor.crt'))
 

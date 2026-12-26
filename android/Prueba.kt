@@ -1,7 +1,7 @@
 import ar.familytv.piloto.*
 
 fun main(){
-    check(Panel.rutas.indices.filter(Panel::conTiempo)==listOf(0,3))
+    check(Panel.rutas.indices.filter(Panel::conTiempo)==listOf(0,1,3))
     check(Panel.retorno(0)==".PanelNetflix")
     check(Panel.retorno(3)==".PanelYouTube")
     check(runCatching { Panel.retorno(2) }.isFailure)
@@ -14,7 +14,7 @@ fun main(){
     for(x in listOf(null,"ar.familytv.piloto.Home","otra.PanelNetflix","ar.familytv.piloto.PanelAdultos")) check(Panel.destino(x)==-1)
     val f=Foco()
     check(f.pos==2)
-    val tablas=mapOf(Pagina.PERFIL to 3,Pagina.INICIO to 9,Pagina.RETOS to 7,Pagina.CLAVE to 12,Pagina.PREGUNTA to 3,Pagina.GALERIA to 3,Pagina.ADULTO to 5)
+    val tablas=mapOf(Pagina.PERFIL to 3,Pagina.INICIO to 9,Pagina.RETOS to 9,Pagina.CLAVE to 12,Pagina.PREGUNTA to 3,Pagina.GALERIA to 3,Pagina.ADULTO to 5)
     for((pag,n) in tablas){
         for(inicio in 0 until n){
             val vistos=mutableSetOf(inicio)

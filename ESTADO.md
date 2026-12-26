@@ -65,3 +65,10 @@ Se instaló la actualización firmada en la Xiaomi, se desplegó familytv-api co
 En 0.7.1 Netflix se abría después del acierto sin iniciar sesión. Ahora Netflix y YouTube solicitan el saldo acumulado del perfil por la misma ruta de sesión (/youtube). El tope de créditos sigue siendo familiar. La cuenta comienza al autorizar y abarca menús y pausas. Sin servicio de Accesibilidad o sin autorización se impide la apertura desde Family TV.
 
 Prueba pendiente en Xiaomi con Family TV · Tiempo de video activo. Verificar con saldo inicial cero que un acierto permita 300 s, vuelva a PanelNetflix y deje saldo cero. Probar salida anticipada y reingreso. El botón físico, las apps originales y otros accesos externos siguen fuera de control. No se modificaron el PIN ni el servidor.
+
+## 0.8.0 · Candidata de desarrollo, sin desplegar
+Conservar los tres UUID por posición. Niveles 7 años, sexto grado y tercero de secundaria. Los alias de prueba evitan incluir nombres personales. Hay 22 fichas originales de Reading y Writing de opción múltiple por HTTPS. Secundaria inicia la grilla en Reading. No evalúa escritura libre.
+
+El administrador puede colocar el archivo premios.json exportado por el panel local en resultados/red antes de iniciar el servicio. El servidor lee minutos enteros entre 0 y 60 y fija el premio al emitir el reto. No hay ruta infantil para editarlo. Clásicos y especiales se reservan para futuras categorías. La API red.py activa la política por perfil y la migración 002, que cuenta sesiones previas sin aplicación como YouTube. Publicar API y cliente coordinadamente, el cliente anterior no distingue Netflix. Respaldar datos antes de migrar. El modo de pruebas anterior se mantiene al omitir premios en crear_app.
+
+Se probaron PostgreSQL temporal, 12 casos, navegación de 44 posiciones y firma de APK. Faltan integración de producción y prueba física del temporizador, accesos externos y arranque. Sin cambios de PIN, HOME ni permisos.
