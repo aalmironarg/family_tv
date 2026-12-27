@@ -1,5 +1,16 @@
 # Estado y cola de trabajo
 
+## Continuidad Android TV · 0.8.2 instalada en Xiaomi
+
+- Retomar en el worktree codex/android-tv del contenedor familytv-codex. No partir de main ni de claude/ui-design. Antes de editar revisar git status -sb, git diff y git log -3. Solo un agente escribe a la vez. Leer AGENTS.md y CLAUDE.md. No guardar datos familiares, secretos ni claves en Git.
+- 0.8.2 compilada y verificada con pruebas Kotlin y SHA256. Tiempo enlazado. Inicio y ciclo Asleep → Awake terminaron en Projectivy. Google TV sigue siendo HOME de sistema. En Favoritos se observó un acceso Netflix Family TV. Sin sesión, los componentes originales de Netflix, Disney+ y YouTube llevaron a sus paneles de Family TV. Pendiente reproducir específicamente el menú duplicado tras consumir cinco minutos con un perfil de prueba.
+- 0.8.1 instalada sobre 0.8.0. El servicio Tiempo quedó enlazado. Apertura explícita de las tres actividades originales sin sesión comprobada en Xiaomi, foco en PanelNetflix, PanelDisney y PanelYouTube respectivamente. Música fuera del control. No hay excepción de adultos configurada.
+- La sesión se invalida al apagar y se rechazan respuestas tardías de otro ciclo. El servicio usa eventos de ventana sin leer contenido. Si Android desactiva Accesibilidad o todavía no la enlazó, no garantiza bloqueo. No cubre HDMI ni Cast externo.
+- set-home-activity informó éxito pero se mantuvo launcherx. 0.8.2 abre Projectivy al conectar el servicio, despertar y detectar HomeActivity de launcherx. Conservar Google TV de respaldo. Accesibilidad se puede desactivar en Ajustes.
+- Verificar después de cada actualización el foco tras Inicio, reposo, reinicio y aperturas directas. Falta probar sesión con crédito real, vencimiento durante reproducción, cambio de aplicación, conciliación del saldo tras desconexión y límite diario. La concesión de tiempo sigue en la API. No asumir que las pruebas locales prueban el comportamiento físico.
+- Compilar con android/compilar.sh según configuración local y ejecutar android/verificar.py y android/Prueba.kt con Foco.kt y Reglas.kt. No publicar artefactos privados.
+
+
 ## Hito 1 completado · Motor matemático comprobable
 
 Se integraron familytv/motor.py, familytv/demo.py, tests/test_motor.py, README.md y ejemplos/retos_publicos.json. La validación local pasó con tres grupos de pruebas, incluidos 900 casos generados (3 tipos × 3 niveles × 100 semillas), tres regresiones específicas y entradas inválidas. Los controles de los 600 registros sintéticos también pasaron. La demostración solo publica tipo, nivel, consigna y opciones. No administra saldos ni se desplegó en el televisor.

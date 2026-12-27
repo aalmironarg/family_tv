@@ -1,6 +1,14 @@
 import ar.familytv.piloto.*
 
 fun main(){
+    for ((i,p) in Panel.paquetes.withIndex()) {
+        val corte=if(i in listOf(0,1,3)) i else -1
+        check(Panel.bloquear(p,null,100,1)==corte)
+        check(Panel.bloquear(p,p,100,99)==-1)
+        check(Panel.bloquear(p,p,100,100)==corte)
+        check(Panel.bloquear(p,"otra",100,1)==corte)
+    }
+    check(Panel.bloquear("com.android.tv.settings",null,0,1)==-1)
     check(Panel.rutas.indices.filter(Panel::conTiempo)==listOf(0,1,3))
     check(Panel.retorno(0)==".PanelNetflix")
     check(Panel.retorno(3)==".PanelYouTube")

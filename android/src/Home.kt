@@ -18,7 +18,7 @@ import kotlin.math.*
 import ar.familytv.piloto.Pagina.*
 
 class Home : Activity() {
-    val paquetes=listOf("com.netflix.ninja","com.disney.disneyplus","com.spotify.tv.android","com.google.android.youtube.tv","com.google.android.youtube.tvmusic")
+    val paquetes=Panel.paquetes
     val nombres=listOf("Netflix","Disney+","Spotify","YouTube","YouTube Music")
     val tipos=listOf("cambios","serie","reparto","orden","calendario","adivinanza","lectura","reading","writing")
     val nombresReto=listOf("Sumas y restas","Series","Repartos","Orden","Calendario","Adivinanzas","Lectura","Reading","Writing")
@@ -101,10 +101,10 @@ class Home : Activity() {
             return
         }
         val id=solicitud ?: UUID.randomUUID().also {solicitud=it}
-        val desde=android.os.SystemClock.elapsedRealtime()
+        val ciclo=control.ciclo;val desde=android.os.SystemClock.elapsedRealtime()
         consultar({api.iniciar(id,paquetes[i])},{inicio("Sin autorización. Revisá la conexión, la sesión o el saldo.")}) { ms ->
             try {
-                check(control===Tiempo.activo && app==i && ms>0)
+                check(control===Tiempo.activo && ciclo==control.ciclo && app==i && ms>0)
                 control.vigilar(api,id,desde+ms,i,paquetes[i])
                 startActivity(destino)
             }catch(e:Exception){

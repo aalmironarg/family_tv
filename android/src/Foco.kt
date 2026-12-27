@@ -37,6 +37,11 @@ class Foco {
 }
 
 object Panel {
+    val paquetes=listOf("com.netflix.ninja","com.disney.disneyplus","com.spotify.tv.android","com.google.android.youtube.tv","com.google.android.youtube.tvmusic")
+    fun bloquear(nombre:String, autorizado:String?, limite:Long, ahora:Long):Int {
+        val app=paquetes.indexOf(nombre)
+        return if(conTiempo(app) && (autorizado!=nombre || ahora>=limite)) app else -1
+    }
     fun conTiempo(i:Int) = i==0 || i==1 || i==3
     fun retorno(i:Int):String {
         require(conTiempo(i))
