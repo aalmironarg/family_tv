@@ -31,7 +31,7 @@ def crear(dsn, huella, premios):
 
     @app.get('/')
     def pagina():
-        return HTMLResponse(Path(__file__).with_name('panel.html').read_text())
+        return HTMLResponse(Path(__file__).with_name('panel.html').read_text('utf8'))
 
     @app.get('/estado')
     def estado():
@@ -65,4 +65,6 @@ def crear(dsn, huella, premios):
             if not fila:
                 raise HTTPException(409,'Actualizá antes de editar')
             return dict(version=fila[0])
+    from backend import adultos
+    adultos.panel(app, dsn)
     return app

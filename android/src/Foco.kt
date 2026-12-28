@@ -28,9 +28,13 @@ class Foco {
             }
             Pagina.RETOS -> (pos/3+y).coerceIn(0,2)*3+(pos%3+x).coerceIn(0,2)
             Pagina.CLAVE -> (pos/3+y).coerceIn(0,3)*3+(pos%3+x).coerceIn(0,2)
-            Pagina.PERFIL, Pagina.PREGUNTA -> (pos+x+y).coerceIn(0,2)
+            Pagina.PERFIL -> (pos+x+y).coerceIn(0,3)
+            Pagina.PREGUNTA -> (pos+x+y).coerceIn(0,2)
             Pagina.GALERIA -> (pos+x+y+3)%3
-            Pagina.ADULTO -> (pos+x+y).coerceIn(0,4)
+            Pagina.ADULTO -> {
+                val orden=listOf(5,6,7,0,1,2,3,4)
+                orden[(orden.indexOf(pos)+x+y).coerceIn(0,7)]
+            }
             else -> pos
         }
     }
