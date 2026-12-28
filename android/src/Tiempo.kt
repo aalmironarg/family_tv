@@ -61,6 +61,48 @@ class Tiempo:AccessibilityService(){
         reloj.postDelayed(entrada,12000)
         programar()
     }
+    // Sesión adulta independiente del saldo de cada perfil.
+    private var adulto:String?=null
+    fun autorizar(api:Servidor,token:String,fin:Long,alCerrar:()->Unit){
+        check(encendida() && fin>SystemClock.elapsedRealtime())
+        terminar(false)
+        reloj.removeCallbacksAndMessages(null)
+        objetivo=packageName
+        retorno=".Home"
+        limite=fin
+        adulto=token
+        cierre={
+            adulto=null
+            alCerrar()
+            Thread { runCatching {api.vigente(token,true)} }.start()
+        }
+        programar()
+        val comprobar=object:Runnable{
+            override fun run(){
+                if(adulto!=token)return
+                Thread {
+                    val activo=runCatching {api.vigente(token)}.getOrDefault(false)
+                    reloj.post {
+                        if(adulto==token){
+                            if(activo) reloj.postDelayed(this,5000) else terminar(true)
+                        }
+                    }
+                }.start()
+            }
+        }
+        reloj.postDelayed(comprobar,5000)
+    }
+    fun lanzarAdulto(token:String,i:Int){
+        check(adulto==token && encendida() && SystemClock.elapsedRealtime()<limite)
+        retorno=Panel.retorno(i)
+        objetivo=Panel.paquetes[i]
+        dentro=false
+        reloj.removeCallbacks(salida)
+        reloj.postDelayed(entrada,12000)
+    }
+    fun cancelarAdulto(token:String?){
+        if(token!=null && token==adulto) terminar(false)
+    }
     private fun programar(){
         reloj.removeCallbacks(vencer)
         reloj.postDelayed(vencer,Panel.restante(limite,SystemClock.elapsedRealtime()))
@@ -80,6 +122,7 @@ class Tiempo:AccessibilityService(){
             return
         }
         if(cierre==null) return
+        if(adulto!=null && objetivo==packageName)return
         if(nombre==objetivo){
             dentro=true
             reloj.removeCallbacks(entrada);reloj.removeCallbacks(salida);programar()

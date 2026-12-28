@@ -2,6 +2,7 @@
 !backend/
 !backend/*.py
 !backend/*.sql
+!backend/panel.html
 !backend/requirements-test.txt
 !familytv/
 !familytv/*.py

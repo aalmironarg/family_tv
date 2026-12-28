@@ -32,6 +32,8 @@ def main():
         archivo = carpeta/'premios.json'
         premios=familia.cargar(archivo if archivo.exists() else None)
         app=proteger(crear_app(dsn,premios=premios),carpeta/'tv.sha256')
+        from backend import adultos
+        adultos.television(app, dsn)
         opciones=dict(host='0.0.0.0',proxy_headers=False,access_log=False,
                       ssl_keyfile=str(carpeta/'servidor.key'),ssl_certfile=str(carpeta/'servidor.crt'))
         admin=carpeta/'admin.sha256'

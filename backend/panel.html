@@ -1,8 +1,18 @@
 <!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Family TV · Administración</title>
-<style>*{box-sizing:border-box}body{margin:auto;max-width:1020px;padding:24px 4%;background:#f2f5f6;color:#163342;font:16px/1.5 system-ui}header,section,form,.row,label,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{font-size:19px;font-weight:700}b{color:#036d62}h1{font-size:clamp(28px,4vw,38px);line-height:1.1;letter-spacing:-1.4px;margin:28px 0 12px}h2{font-size:20px;margin:0 0 10px}article,form{background:white;border:1px solid #dbe5e7;border-radius:18px;padding:22px;margin:14px 0}section{align-items:stretch}section article{flex:1;margin:0;background:#143649;color:white}section small{color:#b3d5dc}strong{display:block;font-size:25px;color:#83e6ce}main{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{border-top:1px solid #e6eced;padding:9px 0}input,button,select{padding:9px 12px;font:inherit;border-radius:9px;border:1px solid #bfced3;background:white;color:inherit}input{width:78px}button{cursor:pointer;font-weight:600}.primary{color:white;background:#006d61;border-color:#006d61}button:disabled{opacity:.5}p,small{color:#516b79}form{max-width:470px;margin:10vh auto;display:block;padding:32px}form input,form button{width:100%;margin-bottom:16px}footer{position:sticky;bottom:0;background:#f2f5f6;padding:12px 0;flex-wrap:wrap}#notice,#error{font-weight:600;color:#943d18}#notice{flex:1}#calc{color:#006d61;font-weight:bold}select{max-width:68%}[hidden]{display:none!important}@media(max-width:740px){main{display:block}section{display:grid;grid-template-columns:1fr;width:100%}section article{padding:14px}form{padding:20px}article{padding:16px}.row{flex-wrap:wrap}}</style>
+<style>*{box-sizing:border-box}body{margin:auto;max-width:1020px;padding:24px 4%;background:#f2f5f6;color:#163342;font:16px/1.5 system-ui}header,section,form,.row,label,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{font-size:19px;font-weight:700}b{color:#036d62}h1{font-size:clamp(28px,4vw,38px);line-height:1.1;letter-spacing:-1.4px;margin:28px 0 12px}h2{font-size:20px;margin:0 0 10px}article,form{background:white;border:1px solid #dbe5e7;border-radius:18px;padding:22px;margin:14px 0}section{align-items:stretch}section article{flex:1;margin:0;background:#143649;color:white}section small{color:#b3d5dc}strong{display:block;font-size:25px;color:#83e6ce}main{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{border-top:1px solid #e6eced;padding:9px 0}input,button,select{padding:9px 12px;font:inherit;border-radius:9px;border:1px solid #bfced3;background:white;color:inherit}input{width:78px}button{cursor:pointer;font-weight:600}.primary{color:white;background:#006d61;border-color:#006d61}button:disabled{opacity:.5}p,small{color:#516b79}form{max-width:470px;margin:10vh auto;display:block;padding:32px}form input,form button{width:100%;margin-bottom:16px}footer{position:sticky;bottom:0;background:#f2f5f6;padding:12px 0;flex-wrap:wrap}#notice,#error{font-weight:600;color:#943d18}#notice{flex:1}#calc{color:#006d61;font-weight:bold}select{max-width:68%}[hidden]{display:none!important}@media(max-width:740px){main{display:block}section{display:grid;grid-template-columns:1fr;width:100%}section article{padding:14px}form{padding:20px}article{padding:16px}.row{flex-wrap:wrap}}#adult .row{flex-wrap:wrap}#adult input{width:108px}#adult label{flex:1}#msgPin{font-weight:600;color:#804219}</style>
 <header><span>◈ &nbsp;Family <b>TV</b></span><button id=out hidden>Salir</button></header>
 <form id=login><small>ADMINISTRACIÓN FAMILIAR</small><h1>Reglas y recompensas</h1><p>Ingresá tu clave de administración para consultar el tiempo de hoy y editar los minutos por actividad.</p><label for=key>Clave de acceso</label><input id=key type=password autocomplete=current-password required><button class=primary>Ingresar</button><div id=error role=alert></div></form>
 <div id=home hidden><h1>Tiempo de hoy</h1><div class=row><p id=clock></p><button id=refresh>Actualizar</button></div><section id=cards></section>
+<article id="adult">
+<small>CONTROL PARENTAL</small><h2>PIN de adultos</h2>
+<p id="estadoPin" role="status">Consultando…</p>
+<div class="row"><label>Nuevo PIN <input type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" id="pin1" placeholder="6 cifras"></label>
+<label>Confirmar <input type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" id="pin2"></label>
+<label>Minutos <input type="number" min="1" max="180" id="minAdulto" required></label></div>
+<p>Elegí Adultos en la TV. La sesión dura de 1 a 180 minutos para una aplicación y termina al salir o apagar. El tiempo incluye los menús y las pausas. Guardar cierra el acceso vigente. Requiere Family TV 0.9.0.</p>
+<div class="row"><button class="primary" id="grabarPin" disabled>Guardar PIN</button>
+<button id="duracion" disabled>Guardar duración</button><button id="cerrarAdulto" disabled>Cerrar sesión adulta</button></div>
+<p id="msgPin" role="status"></p></article>
 <main><article><h2>Minutos por acierto</h2><small>Un error suma 0. Cada perfil puede guardar hasta 60 minutos.</small><div id=fields></div><p>Clásicos y especiales quedan reservados para próximos retos.</p><h2>Simular con saldo cero</h2><div class=row><select aria-label=Actividad id=kind></select><input id=count aria-label=Aciertos type=number value=3 min=1 max=99 required></div><p id=calc></p></article><div><div id=hours></div><small>Hora argentina · 24 equivale a medianoche. YouTube cuenta dentro del total y tiene un tope familiar de 60 min. Los cambios se aplican al próximo reto o sesión.</small></div></main>
 <footer><span id=notice role=status></span><button id=reload>Recargar reglas</button><button class=primary id=save>Guardar cambios</button></footer></div>
 <script>
@@ -12,12 +22,49 @@ const field=(k,label,max=60)=>'<label>'+label+'<input type=number min=0 max='+ma
 for(const [k,n] of Object.entries(names)){$('fields').insertAdjacentHTML('beforeend',field(k,n));$('kind').add(new Option(n,k))}
 for(const [k,n] of Object.entries(days))$('hours').insertAdjacentHTML('beforeend','<article><h2>'+n+'</h2>'+['Desde (hora)','Hasta (hora)','Video por perfil (min)','YouTube por perfil (min)'].map((s,i)=>field(k+i,s,[23,24,90,60][i])).join('')+'</article>')
 function preview(){const x=$('count').valueAsNumber* $($('kind').value).valueAsNumber;$('calc').textContent=Number.isInteger(x)&&x>=0?Math.min(60,x)+' min antes del límite diario':'Revisá los valores'}
-async function api(path,body){const r=await fetch(path,{method:body?'PUT':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error(({401:'Clave incorrecta.',409:'Otra persona guardó cambios. Recargá las reglas.',422:'Revisá los horarios y los topes de YouTube.'})[r.status]||'Servicio no disponible');return r.json()}
+async function api(path,body){const r=await fetch(path,{method:body?'PUT':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});if(!r.ok&&path==='/adultos'&&r.status===422)throw Error('Revisá el PIN y la duración.');if(!r.ok)throw Error(({401:'Clave incorrecta.',409:'Otra persona guardó cambios. Recargá las reglas.',422:'Revisá los horarios y los topes de YouTube.'})[r.status]||'Servicio no disponible');return r.json()}
 const duration=x=>Math.floor(x/60)+' min '+x%60+' s'
-async function sync(all){const s=await api('/estado');if(!token)return;let yt=0;$('cards').replaceChildren();for(const r of s.perfiles){yt+=r.youtube;const el=document.createElement('article');el.innerHTML=['','Luna · 7 años','Sol · 6.º grado','Estrella · 3.º sec.'][r.nivel]+(r.activo?' · En uso':'')+'<strong>'+duration(Math.max(0,r.ganado-r.usado))+'</strong> disponibles<br><small>'+r.aciertos+' aciertos · '+duration(r.usado)+' usados<br>YouTube · '+duration(r.youtube)+'</small>';$('cards').append(el)}$('clock').textContent=s.hora+' · YouTube familiar '+duration(yt)+' de 60 min';if(all){version=s.version;for(const [k,x] of Object.entries(s.datos.premios))$(k).value=x;for(const [k,a] of Object.entries(s.datos.horas))a.forEach((x,i)=>$(k+i).value=x);dirty=false;preview();$('notice').textContent=''}}
+let revisionPin, guardando=false, lectura=0
+function mostrarPin(d,inicial){
+  if(inicial||revisionPin===undefined){
+    revisionPin=d.version
+    $('minAdulto').value=d.minutos
+  }
+  $('estadoPin').textContent=(d.configurado?'PIN configurado':'Sin PIN')+' · '+(d.restante?'Sesión activa · '+duration(d.restante):'Sin sesión activa')+(d.bloqueo?' · Bloqueado '+d.bloqueo+' s':'')
+  $('grabarPin').textContent=d.configurado?'Cambiar PIN':'Crear PIN'
+  $('grabarPin').disabled=false
+  $('duracion').disabled=!d.configurado
+  $('cerrarAdulto').disabled=!d.restante
+}
+async function leerPin(inicial){
+  if(guardando)return
+  const turno=++lectura
+  try{const d=await api('/adultos');if(turno===lectura)mostrarPin(d,inicial)}
+  catch{if(turno===lectura)$('estadoPin').textContent='No se pudo consultar el control parental.'}
+}
+async function cambiarPin(accion){
+  if(guardando)return
+  const msg=$('msgPin'),a=$('pin1'),b=$('pin2')
+  const body={accion,version:revisionPin,minutos:$('minAdulto').valueAsNumber}
+  if(accion!=='cerrar'&&!$('minAdulto').reportValidity())return
+  if(accion==='pin'){
+    if(!/^[0-9]{6}$/.test(a.value)||a.value!==b.value){msg.textContent='Ingresá el mismo PIN de seis cifras en los dos campos.';return}
+    body.pin=a.value;body.confirmacion=b.value
+  }
+  if(accion==='duracion'&&(a.value||b.value)){msg.textContent='Guardá el PIN o vaciá ambos campos.';return}
+  guardando=true;lectura++;a.value=b.value=''
+  try{mostrarPin(await api('/adultos',body),true);msg.textContent=accion==='cerrar'?'Sesión revocada.':'Configuración guardada.'}
+  catch(e){msg.textContent=e.message+' Actualizá antes de volver a intentar.';await recargarPin()}
+  finally{guardando=false}
+}
+async function recargarPin(){guardando=false;await leerPin(true)}
+$('grabarPin').onclick=()=>cambiarPin('pin')
+$('duracion').onclick=()=>cambiarPin('duracion')
+$('cerrarAdulto').onclick=()=>cambiarPin('cerrar')
+async function sync(all){const s=await api('/estado');if(!token)return;leerPin(all);let yt=0;$('cards').replaceChildren();for(const r of s.perfiles){yt+=r.youtube;const el=document.createElement('article');el.innerHTML=['','Luna · 7 años','Sol · 6.º grado','Estrella · 3.º sec.'][r.nivel]+(r.activo?' · En uso':'')+'<strong>'+duration(Math.max(0,r.ganado-r.usado))+'</strong> disponibles<br><small>'+r.aciertos+' aciertos · '+duration(r.usado)+' usados<br>YouTube · '+duration(r.youtube)+'</small>';$('cards').append(el)}$('clock').textContent=s.hora+' · YouTube familiar '+duration(yt)+' de 60 min';if(all){version=s.version;for(const [k,x] of Object.entries(s.datos.premios))$(k).value=x;for(const [k,a] of Object.entries(s.datos.horas))a.forEach((x,i)=>$(k+i).value=x);dirty=false;preview();$('notice').textContent=''}}
 function warn(e){$(token&& !$('home').hidden?'notice':'error').textContent=e instanceof TypeError?'Sin conexión con la VM.':e.message}
 $('login').onsubmit=async e=>{e.preventDefault();token=$('key').value.trim();$('key').value='';try{await sync(true);$('login').hidden=true;$('home').hidden=$('out').hidden=false;timer=setInterval(()=>{if(!document.hidden)sync(false).catch(warn)},15000)}catch(err){token='';warn(err)}}
 $('out').onclick=()=>location.reload();$('refresh').onclick=()=>sync(false).catch(warn);$('reload').onclick=()=>{if(!dirty||confirm('¿Descartar cambios sin guardar?'))sync(true).catch(warn)}
-$('home').oninput=e=>{preview();if(!['count','kind'].includes(e.target.id)){dirty=true;$('notice').textContent='Cambios sin guardar'}}
+$('home').oninput=e=>{if(e.target.closest('#adult'))return;preview();if(!['count','kind'].includes(e.target.id)){dirty=true;$('notice').textContent='Cambios sin guardar'}}
 $('save').onclick=async()=>{for(const i of document.querySelectorAll('#fields input,#hours input'))if(!i.reportValidity())return;const premios={},horas={};for(const k in names)premios[k]=$(k).valueAsNumber;for(const k in days){const a=horas[k]=[0,1,2,3].map(i=>$(k+i).valueAsNumber);if(a[0]>=a[1]||a[3]>a[2])return warn(Error('Revisá inicio, fin y cupo de YouTube.'))}const btn=$('save');btn.disabled=true;try{const r=await api('/reglas',{version,datos:{premios,horas}});version=r.version;dirty=false;$('notice').textContent='Guardado en la VM · versión '+version}catch(e){warn(e)}finally{btn.disabled=false}}
 </script></html>

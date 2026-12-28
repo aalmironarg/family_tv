@@ -9,8 +9,9 @@ import org.json.JSONArray
 
 // El certificado está restringido por la configuración de red de Android.
 class Servidor(val perfil:UUID, val nivel:Int, private val tv:Identidad) {
-    private fun pedir(metodo:String, ruta:String, datos:JSONObject?=null):JSONObject {
-        val url=URL("https://${tv.host}:18762/perfiles/$perfil$ruta")
+    private fun pedir(metodo:String, ruta:String, datos:JSONObject?=null, adulto:Boolean=false):JSONObject {
+        val base=if(adulto) "/adultos" else "/perfiles/$perfil"
+        val url=URL("https://${tv.host}:18762$base$ruta")
         val c=url.openConnection(Proxy.NO_PROXY) as HttpURLConnection
         try {
             c.connectTimeout=1800
@@ -28,6 +29,9 @@ class Servidor(val perfil:UUID, val nivel:Int, private val tv:Identidad) {
             return JSONObject(c.inputStream.bufferedReader().use { it.readText() })
         } finally { c.disconnect() }
     }
+    fun verificar(pin:String)=pedir("POST","/verificar",JSONObject().put("pin",pin),true)
+    fun vigente(token:String,cerrar:Boolean=false)=pedir("POST","/sesion",
+        JSONObject().put("sesion",token).put("cerrar",cerrar),true).getBoolean("activa")
     fun conectar():Int {
         val alta=pedir("PUT","",JSONObject().put("nivel",nivel))
         check(alta.getString("perfil")==perfil.toString() && alta.getInt("nivel")==nivel)

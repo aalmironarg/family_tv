@@ -1,5 +1,12 @@
 # Estado y cola de trabajo
 
+## 0.9.0 · PIN administrado en la VM · pendiente de despliegue
+
+Panel autenticado → Control parental. PIN nuevo de seis cifras, confirmación, duración de 1 a 180 minutos (30 iniciales) y cierre remoto. El PIN anterior de la APK no se migra. Configurar el nuevo desde el panel. Cinco errores bloquean el hogar durante 60 segundos.
+La API de TV exige la vinculación existente. El pase adulto solo se conserva en memoria, permite una app por sesión y no modifica créditos infantiles. La TV consulta cada cinco segundos, revoca ante errores y cierra al salir o apagar. El servidor puede mostrar una sesión hasta su vencimiento si se pierde el aviso de cierre. El control requiere Accesibilidad activa.
+Actualizar primero la VM con backend.red y migración 004, después la APK firmada con la misma clave. No distribuir credenciales. Ejecutar python -B -m unittest backend.test_adultos backend.test_panel backend.test_red en el entorno de pruebas Linux y las pruebas Kotlin. Verificar cambio de PIN, corte remoto, caída de red, reposo y regresión infantil en la Xiaomi. No dar por desplegado el cambio por tener el código en Git.
+
+
 ## Continuidad Android TV · 0.8.2 instalada en Xiaomi
 
 - Retomar en el worktree codex/android-tv del contenedor familytv-codex. No partir de main ni de claude/ui-design. Antes de editar revisar git status -sb, git diff y git log -3. Solo un agente escribe a la vez. Leer AGENTS.md y CLAUDE.md. No guardar datos familiares, secretos ni claves en Git.

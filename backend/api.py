@@ -92,6 +92,7 @@ def migrar(dsn):
     with psycopg.connect(dsn) as db:
         db.execute(Path(__file__).with_name('001_inicial.sql').read_text('utf8'))
         db.execute(Path(__file__).with_name('002_familia.sql').read_text('utf8'))
+        db.execute(Path(__file__).with_name('004_adultos.sql').read_text('utf8'))
         db.execute(Path(__file__).with_name('003_panel.sql').read_text('utf8'))
 
 

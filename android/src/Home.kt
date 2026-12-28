@@ -8,10 +8,7 @@ import android.graphics.*
 import android.media.*
 import android.os.Bundle
 import android.view.*
-import android.util.Base64
 import org.json.JSONArray
-import java.security.MessageDigest
-import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.*
@@ -47,7 +44,6 @@ class Home : Activity() {
     var previo=2
     var aviso=""
     var clave=""
-    var inicial=""
     var ocupado=false
     var generacion=0
     @Volatile var escucha=0
@@ -68,6 +64,8 @@ class Home : Activity() {
     private fun leer(s:String)=assets.open(s+".json").bufferedReader().use { JSONArray(it.readText()) }
     override fun onCreate(b:Bundle?){
         super.onCreate(b)
+        // El servidor es la única autoridad del PIN desde la versión 0.9.
+        prefs.edit().remove("sal").remove("hash").remove("errores").remove("hasta").apply()
         nivel=prefs.getInt("nivel",1)
         fichas=leer("practica");claves=leer("correccion")
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -173,6 +171,7 @@ class Home : Activity() {
         }
     }
     private fun perfilesInicio(){
+        salirAdulto()
         generacion++;ocupado=false;editor=null
         inicio();servidor=null;solicitud=null;remoto=null;reenvio=null;saldo=0
         ir(PERFIL,nivel.coerceIn(1,3)-1)
@@ -188,9 +187,10 @@ class Home : Activity() {
         vista.removeCallbacks(reloj);vista.postDelayed(reloj,45000);reiniciarEspera();vista.invalidate()
     }
     override fun onPause(){
+        if(!permisoEnCurso) salirAdulto()
         escucha++;grabando=false;vista.removeCallbacks(ocio);vista.removeCallbacks(reloj)
         if(pagina==REGLAS) editor=null
-        if(pagina==REGLAS||pagina==CLAVE||pagina==ADULTO||(pagina==MICRO && !permisoEnCurso)){generacion++;ocupado=false;inicial="";clave="";pagina=INICIO;vista.contentDescription="Family TV";foco.pos=8;aviso=""}
+        if(pagina==REGLAS||pagina==CLAVE||pagina==ADULTO||(pagina==MICRO && !permisoEnCurso)){generacion++;ocupado=false;clave="";pagina=INICIO;vista.contentDescription="Family TV";foco.pos=8;aviso=""}
         if(!permisoEnCurso){generacion++;ocupado=false;pendiente=true}
         super.onPause()
     }
@@ -210,7 +210,7 @@ class Home : Activity() {
         }
         reiniciarEspera();vista.invalidate()
     }
-    fun inicio(mensaje:String=""){escucha++;grabando=false;inicial="";clave="";manosLibres=false;app=-1;ir(INICIO,previo,mensaje)}
+    fun inicio(mensaje:String=""){escucha++;grabando=false;clave="";manosLibres=false;app=-1;ir(INICIO,previo,mensaje)}
     fun nuevo(t:Int){
         tipo=t
         solicitud=null;remoto=null;reenvio=null
@@ -252,13 +252,13 @@ class Home : Activity() {
             }
             RETOS -> nuevo(i)
             LECTURA -> ir(PREGUNTA)
-            PERFIL -> elegir(i)
+            PERFIL -> if(i==3) ir(CLAVE,4) else elegir(i)
             PREGUNTA -> corregir(i)
             RESPUESTA -> if(app>=0) abrir() else nuevo(tipo)
             GALERIA -> inicio()
             CLAVE -> tecla(i)
             REGLAS -> editor?.let { procesar(it.aceptar()) }
-            ADULTO -> if(i==4){editor=EditorReglas(reglas);ir(REGLAS)} else if(i==3) ir(MICRO) else {nivel=i+1;prefs.edit().putInt("nivel",nivel).apply();perfilesInicio()}
+            ADULTO -> if(i>=5) videoAdulto(videos[i-5]) else if(i==4){editor=EditorReglas(reglas);ir(REGLAS)} else if(i==3) ir(MICRO) else {nivel=i+1;prefs.edit().putInt("nivel",nivel).apply();perfilesInicio()}
             MICRO -> if(!grabando) probar()
         }
     }
@@ -270,6 +270,7 @@ class Home : Activity() {
         if(pagina==LECTURA){ir(RETOS,6);return}
         when(pagina){
             PERFIL -> finish()
+            ADULTO,CLAVE -> perfilesInicio()
             INICIO -> perfilesInicio()
             REGLAS -> editor?.let { procesar(it.atras()) }
             MICRO -> {escucha++;grabando=false;ir(ADULTO,3)}
@@ -291,43 +292,68 @@ class Home : Activity() {
         else if(e.repeatCount==0){ if(ok) aceptar() else tecla(if(k==7)10 else k-8) }
         return true
     }
+    private var pase:String?=null
+    private val videos=listOf(0,1,3)
+    private fun salirAdulto(){
+        val anterior=pase
+        pase=null
+        Tiempo.activo?.cancelarAdulto(anterior)
+    }
+    private fun videoAdulto(i:Int){
+        val token=pase ?: return perfilesInicio()
+        val control=Tiempo.activo ?: return perfilesInicio()
+        val destino=intento(i)
+        if(destino==null || destino.component?.packageName!=paquetes[i]){
+            aviso="Aplicación no disponible";vista.invalidate();return
+        }
+        try {
+            control.lanzarAdulto(token,i)
+            pase=null // El servicio conserva el pase durante la reproducción.
+            startActivity(destino)
+        }catch(e:Exception){
+            control.cancelarAdulto(token)
+            perfilesInicio()
+        }
+    }
     private fun tecla(i:Int){
-        val ahora=System.currentTimeMillis()
-        if(ahora<prefs.getLong("hasta",0)){aviso="Esperá un minuto para volver a intentar";vista.invalidate();return}
         aviso=""
         if(i==9) clave=clave.dropLast(1)
         else if(i==11){
-            if(clave.length!=6){aviso="Ingresá seis cifras"}
-            else if(!prefs.contains("sal") && inicial.isEmpty()){inicial=clave;clave="";aviso="Repetí el PIN para confirmar"}
-            else if(inicial.isNotEmpty() && inicial!=clave){clave="";inicial="";aviso="Los PIN no coinciden. Volvé a empezar"}
-            else validar()
+            if(clave.length!=6) aviso="Ingresá seis cifras" else validar()
         } else if(clave.length<6){clave+=if(i==10)"0" else (i+1).toString();if(clave.length==6)foco.pos=11}
         vista.invalidate()
     }
     private fun validar(){
-        val g=++generacion;val entrada=clave;clave="";inicial="";ocupado=true;aviso="Verificando…"
-        val guardada=prefs.getString("sal",null)
-        val anterior=prefs.getString("hash",null)
-        Thread {
-            try {
-                val sal=if(guardada==null)ByteArray(16).also {SecureRandom().nextBytes(it)} else Base64.decode(guardada,Base64.NO_WRAP)
-                val hash=Clave.derivar(entrada,sal)
-                val valido=guardada==null || (anterior!=null && MessageDigest.isEqual(hash,Base64.decode(anterior,Base64.NO_WRAP)))
-                runOnUiThread {
-                    if(g==generacion){
-                        ocupado=false
-                        if(valido){
-                            prefs.edit().putString("sal",Base64.encodeToString(sal,Base64.NO_WRAP)).putString("hash",Base64.encodeToString(hash,Base64.NO_WRAP)).remove("errores").remove("hasta").apply()
-                            ir(ADULTO,nivel-1)
-                        } else {
-                            val veces=prefs.getInt("errores",0)+1
-                            prefs.edit().putInt("errores",veces%5).putLong("hasta",if(veces>=5)System.currentTimeMillis()+60000L else 0L).apply()
-                            ir(CLAVE,4,if(veces>=5)"Esperá un minuto" else "PIN incorrecto")
-                        }
+        val entrada=clave
+        clave=""
+        val control=Tiempo.activo
+        if(control==null){aviso="Activá Family TV en Accesibilidad";return}
+        val ciclo=control.ciclo
+        val api=Servidor(UUID(0L,0L),1,identidad)
+        val desde=android.os.SystemClock.elapsedRealtime()
+        consultar({api.verificar(entrada)},{ir(CLAVE,4,"No se pudo verificar. Revisá la conexión y la versión del servidor.")}) { r ->
+            when(r.optString("estado")){
+                "ok" -> {
+                    val token=r.optString("sesion")
+                    val segundos=r.optInt("segundos")
+                    if(control !== Tiempo.activo || ciclo!=control.ciclo || token.length!=64 || segundos !in 1..10800){
+                        perfilesInicio()
+                    }else{
+                        try {
+                            control.autorizar(api,token,desde+segundos*1000L){
+                                if(pase==token){pase=null;perfilesInicio()}
+                            }
+                            pase=token
+                            val sugerido=videos.indexOf(panel)
+                            ir(ADULTO,5+sugerido.coerceAtLeast(0),"Acceso por "+segundos/60+" min · Atrás para salir")
+                        }catch(e:Exception){perfilesInicio()}
                     }
                 }
-            }catch(e:Exception){runOnUiThread { if(g==generacion){ocupado=false;inicio("No se pudo verificar el PIN")} }}
-        }.start()
+                "pendiente" -> ir(CLAVE,4,"Creá el PIN desde Control parental en el panel web.")
+                "bloqueado" -> ir(CLAVE,4,"Demasiados intentos. Esperá un minuto.")
+                else -> ir(CLAVE,4,"PIN incorrecto")
+            }
+        }
     }
     private fun probar(){
         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
@@ -413,6 +439,7 @@ class Home : Activity() {
             txt("¿Quién va a jugar?",48f,154f,38f,blanco,true)
             txt("Cada perfil tiene su nivel y sus propios minutos.",48f,196f,20f,suave)
             for(i in 0..2) boton(sel==i,48f+292*i,249f,280f,103f,perfiles[i]+" · "+listOf("7 años","6.º grado","3.º sec.")[i],20f)
+            boton(sel==3,48f,362f,864f,44f,"Adultos · Ingresar PIN",19f)
             txt(aviso.ifEmpty {"OK para elegir · Sin conexión podés practicar sin sumar minutos"},48f,419f,18f,oro)
             return
         }
@@ -444,19 +471,21 @@ class Home : Activity() {
                 boton(true,48f,321f,340f,63f,if(app>=0 && remoto==null) "Volver a perfiles" else when(app){-1->if(tipo==6)"Leer otra fábula" else "Probar otro reto";3->"Abrir YouTube";else->"Abrir "+nombres[app]})
             }
             CLAVE->{
-                txt(if(prefs.contains("sal"))"Ingreso adulto" else if(inicial.isEmpty())"Creá tu PIN de adulto" else "Confirmá el PIN",48f,180f,31f,blanco,true)
-                txt("Protege las reglas, el nivel y el audio.",48f,218f,19f,suave)
+                txt("Ingreso adulto",48f,180f,31f,blanco,true)
+                txt("Usá el PIN del panel familiar.",48f,218f,19f,suave)
                 txt("●  ".repeat(clave.length)+"○  ".repeat(6-clave.length),48f,287f,27f,oro)
                 texto(aviso.ifEmpty {"Ingresá seis cifras y elegí OK."},48f,341f,415f,100f,19f,suave)
                 val keys=listOf("1","2","3","4","5","6","7","8","9","Borrar","0","OK")
                 for(i in 0..11)boton(sel==i,514f+i%3*134,113f+i/3*86,118f,72f,keys[i],21f)
             }
             ADULTO->{
-                txt("Configuración de adultos",48f,152f,32f,blanco,true)
-                txt("Elegí la dificultad de los retos y las lecturas",48f,204f,20f,suave)
-                for(i in 0..2)boton(sel==i,48f+i*292,239f,280f,71f,"Nivel "+(i+1))
-                boton(sel==3,48f,324f,864f,56f,"Probar entrada de audio")
-                boton(sel==4,48f,393f,864f,56f,"Reglas de tiempo")
+                txt("Adultos",48f,128f,30f,blanco,true)
+                txt("Video sin descontar minutos infantiles",48f,166f,19f,suave)
+                for(i in videos.indices) boton(sel==5+i,48f+i*292,190f,280f,60f,nombres[videos[i]])
+                txt("Configuración familiar",48f,286f,19f,suave)
+                for(i in 0..2)boton(sel==i,48f+i*292,301f,280f,56f,"Nivel "+(i+1))
+                boton(sel==3,48f,372f,420f,56f,"Probar entrada de audio")
+                boton(sel==4,482f,372f,430f,56f,"Reglas de tiempo")
                 txt(aviso,48f,477f,18f,rgb("7DE3B9"),true)
             }
             MICRO->{
